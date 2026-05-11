@@ -1,0 +1,259 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudAlert Severity="Severity.Info"
+              Dense="true"
+              Variant="Variant.Outlined">
+        Policy Constraints controls certification path policy processing.
+        It can require explicit certificate policies and inhibit policy mappings after a configured number of certificates.
+    </MudAlert>
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="6">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                <MudCheckBox T="bool"
+                             Label="Include requireExplicitPolicy"
+                             Dense="true"
+                             Value="Model.IncludeRequireExplicitPolicy"
+                             ValueChanged="OnIncludeRequireExplicitPolicyChanged" />
+
+                <MudNumericField T="int"
+                                 Label="requireExplicitPolicy"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 Min="0"
+                                 Disabled="@(!Model.IncludeRequireExplicitPolicy)"
+                                 Value="Model.RequireExplicitPolicy"
+                                 ValueChanged="OnRequireExplicitPolicyChanged"
+                                 Style="max-width:180px;" />
+            </MudStack>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                <MudCheckBox T="bool"
+                             Label="Include inhibitPolicyMapping"
+                             Dense="true"
+                             Value="Model.IncludeInhibitPolicyMapping"
+                             ValueChanged="OnIncludeInhibitPolicyMappingChanged" />
+
+                <MudNumericField T="int"
+                                 Label="inhibitPolicyMapping"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 Min="0"
+                                 Disabled="@(!Model.IncludeInhibitPolicyMapping)"
+                                 Value="Model.InhibitPolicyMapping"
+                                 ValueChanged="OnInhibitPolicyMappingChanged"
+                                 Style="max-width:180px;" />
+            </MudStack>
+        </MudItem>
+    </MudGrid>
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Negative testing options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Allow empty PolicyConstraints extension"
+                             Dense="true"
+                             Value="Model.AllowEmptyExtension"
+                             ValueChanged="value => Model.AllowEmptyExtension = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Generate negative requireExplicitPolicy"
+                             Dense="true"
+                             Value="Model.GenerateNegativeRequireExplicitPolicy"
+                             ValueChanged="OnGenerateNegativeRequireExplicitPolicyChanged" />
+
+                <MudCheckBox T="bool"
+                             Label="Generate negative inhibitPolicyMapping"
+                             Dense="true"
+                             Value="Model.GenerateNegativeInhibitPolicyMapping"
+                             ValueChanged="OnGenerateNegativeInhibitPolicyMappingChanged" />
+
+                <MudCheckBox T="bool"
+                             Label="Use invalid tag for requireExplicitPolicy"
+                             Dense="true"
+                             Value="Model.UseInvalidRequireExplicitPolicyTag"
+                             ValueChanged="value => Model.UseInvalidRequireExplicitPolicyTag = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Use invalid tag for inhibitPolicyMapping"
+                             Dense="true"
+                             Value="Model.UseInvalidInhibitPolicyMappingTag"
+                             ValueChanged="value => Model.UseInvalidInhibitPolicyMappingTag = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Use explicit tagging for requireExplicitPolicy"
+                             Dense="true"
+                             Value="Model.UseExplicitTaggingForRequireExplicitPolicy"
+                             ValueChanged="value => Model.UseExplicitTaggingForRequireExplicitPolicy = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Use explicit tagging for inhibitPolicyMapping"
+                             Dense="true"
+                             Value="Model.UseExplicitTaggingForInhibitPolicyMapping"
+                             ValueChanged="value => Model.UseExplicitTaggingForInhibitPolicyMapping = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Encode whole extension as UTF8String"
+                             Dense="true"
+                             Value="Model.EncodeExtensionAsUtf8String"
+                             ValueChanged="value => Model.EncodeExtensionAsUtf8String = value" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    @if (ShowEmptyExtensionWarning)
+    {
+        <MudAlert Severity="Severity.Warning"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            No PolicyConstraints field is currently included. Enable at least one field or allow an empty extension for negative testing.
+        </MudAlert>
+    }
+
+    <MudDivider Class="my-2" />
+
+    <MudText Typo="Typo.subtitle2">Generated fields</MudText>
+
+    <MudTable Items="Rows"
+              Dense="true"
+              Hover="true"
+              Class="mt-2">
+        <HeaderContent>
+            <MudTh>Field</MudTh>
+            <MudTh>Tag</MudTh>
+            <MudTh>Value</MudTh>
+            <MudTh>Encoding</MudTh>
+        </HeaderContent>
+
+        <RowTemplate>
+            <MudTd>@context.Field</MudTd>
+            <MudTd>@context.Tag</MudTd>
+            <MudTd>@context.Value</MudTd>
+            <MudTd>@context.Encoding</MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudStack>
+
+@code {
+    [Parameter]
+    public PolicyConstraintsExtensionOptions Model { get; set; } = default!;
+
+    private bool ShowEmptyExtensionWarning =>
+        !Model.IncludeRequireExplicitPolicy &&
+        !Model.IncludeInhibitPolicyMapping &&
+        !Model.GenerateNegativeRequireExplicitPolicy &&
+        !Model.GenerateNegativeInhibitPolicyMapping &&
+        !Model.AllowEmptyExtension &&
+        !Model.EncodeExtensionAsUtf8String;
+
+    private IReadOnlyList<PolicyConstraintsPreviewRow> Rows
+    {
+        get
+        {
+            List<PolicyConstraintsPreviewRow> rows = [];
+
+            if (Model.EncodeExtensionAsUtf8String)
+            {
+                rows.Add(new PolicyConstraintsPreviewRow(
+                    "PolicyConstraints",
+                    "-",
+                    "invalid-policy-constraints",
+                    "UTF8String"));
+
+                return rows;
+            }
+
+            if (Model.IncludeRequireExplicitPolicy ||
+                Model.GenerateNegativeRequireExplicitPolicy)
+            {
+                rows.Add(new PolicyConstraintsPreviewRow(
+                    "requireExplicitPolicy",
+                    Model.UseInvalidRequireExplicitPolicyTag ? "[2]" : "[0]",
+                    Model.GenerateNegativeRequireExplicitPolicy ? "-1" : Model.RequireExplicitPolicy.ToString(),
+                    Model.UseExplicitTaggingForRequireExplicitPolicy ? "explicit" : "implicit"));
+            }
+
+            if (Model.IncludeInhibitPolicyMapping ||
+                Model.GenerateNegativeInhibitPolicyMapping)
+            {
+                rows.Add(new PolicyConstraintsPreviewRow(
+                    "inhibitPolicyMapping",
+                    Model.UseInvalidInhibitPolicyMappingTag ? "[3]" : "[1]",
+                    Model.GenerateNegativeInhibitPolicyMapping ? "-1" : Model.InhibitPolicyMapping.ToString(),
+                    Model.UseExplicitTaggingForInhibitPolicyMapping ? "explicit" : "implicit"));
+            }
+
+            if (rows.Count == 0 && Model.AllowEmptyExtension)
+            {
+                rows.Add(new PolicyConstraintsPreviewRow(
+                    "PolicyConstraints",
+                    "SEQUENCE",
+                    "(empty)",
+                    "DER SEQUENCE"));
+            }
+
+            return rows;
+        }
+    }
+
+    private void OnIncludeRequireExplicitPolicyChanged(bool value)
+    {
+        Model.IncludeRequireExplicitPolicy = value;
+
+        if (!Model.IncludeRequireExplicitPolicy)
+        {
+            Model.RequireExplicitPolicy = 0;
+        }
+    }
+
+    private void OnRequireExplicitPolicyChanged(int value)
+    {
+        Model.RequireExplicitPolicy = Math.Max(0, value);
+    }
+
+    private void OnIncludeInhibitPolicyMappingChanged(bool value)
+    {
+        Model.IncludeInhibitPolicyMapping = value;
+
+        if (!Model.IncludeInhibitPolicyMapping)
+        {
+            Model.InhibitPolicyMapping = 0;
+        }
+    }
+
+    private void OnInhibitPolicyMappingChanged(int value)
+    {
+        Model.InhibitPolicyMapping = Math.Max(0, value);
+    }
+
+    private void OnGenerateNegativeRequireExplicitPolicyChanged(bool value)
+    {
+        Model.GenerateNegativeRequireExplicitPolicy = value;
+
+        if (value)
+        {
+            Model.IncludeRequireExplicitPolicy = false;
+            Model.RequireExplicitPolicy = 0;
+        }
+    }
+
+    private void OnGenerateNegativeInhibitPolicyMappingChanged(bool value)
+    {
+        Model.GenerateNegativeInhibitPolicyMapping = value;
+
+        if (value)
+        {
+            Model.IncludeInhibitPolicyMapping = false;
+            Model.InhibitPolicyMapping = 0;
+        }
+    }
+
+    private sealed record PolicyConstraintsPreviewRow(
+        string Field,
+        string Tag,
+        string Value,
+        string Encoding);
+}

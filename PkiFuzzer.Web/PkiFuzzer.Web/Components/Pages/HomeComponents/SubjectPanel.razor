@@ -1,0 +1,180 @@
+﻿@using Org.BouncyCastle.Asn1
+@using MudBlazor
+@using PkiFuzzer.Core.Constants.Certificates
+@using PkiFuzzer.Core.Models.Certificates
+
+@inject IDialogService DialogService
+
+<MudCard Outlined="true" Class="mt-4">
+    <MudCardHeader Class="pa-2">
+        <CardHeaderContent>
+            <MudText Typo="Typo.body1">Subject</MudText>
+        </CardHeaderContent>
+    </MudCardHeader>
+
+    <MudCardContent Class="pa-3">
+        <MudGrid Spacing="2">
+            <MudItem xs="12">
+                <MudRadioGroup T="SubjectMode"
+                               Value="Model.SubjectOptions.Mode"
+                               ValueChanged="OnSubjectModeChanged">
+                    <MudStack Row="true" Spacing="4" AlignItems="AlignItems.Center">
+                        <MudRadio Value="SubjectMode.Normal" Color="Color.Primary">
+                            Normal subject
+                        </MudRadio>
+
+                        <MudRadio Value="SubjectMode.EmptySubject" Color="Color.Primary">
+                            Empty subject
+                        </MudRadio>
+                    </MudStack>
+                </MudRadioGroup>
+            </MudItem>
+        </MudGrid>
+
+        @if (Model.SubjectOptions.Mode == SubjectMode.EmptySubject)
+        {
+            <MudText Typo="Typo.caption" Color="Color.Warning" Class="d-block mt-1">
+                Subject will be generated as an empty X.500 name. Subject fields are disabled.
+            </MudText>
+        }
+
+        <MudDivider Class="my-3" />
+
+        <MudGrid Spacing="2">
+            <MudItem xs="12" md="10">
+                <MudAutocomplete T="SubjectFieldOption"
+                                 Label="Subject field or custom OID"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 Disabled="@SubjectFieldsDisabled"
+                                 SearchFunc="SearchSubjectFieldsAsync"
+                                 ToStringFunc="FormatSubjectField"
+                                 Value="@_selectedField"
+                                 ValueChanged="OnSelectedFieldChanged"
+                                 Text="@_fieldSearchText"
+                                 TextChanged="OnFieldSearchTextChanged"
+                                 CoerceText="false"
+                                 ResetValueOnEmptyText="false"
+                                 Clearable="true"
+                                 Immediate="true"
+                                 MaxItems="@null"
+                                 Placeholder="Search CN, O, OU, 2.5.4.3 or enter a custom OID" />
+            </MudItem>
+
+            <MudItem xs="12" md="2" Class="d-flex align-center">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Disabled="@AddFieldDisabled"
+                           FullWidth="true"
+                           Style="height:40px;"
+                           OnClick="AddSubjectFieldAsync">
+                    Add field
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+
+        @if (!string.IsNullOrWhiteSpace(_fieldError))
+        {
+            <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block mt-1">
+                @_fieldError
+            </MudText>
+        }
+
+        @if (Model.SubjectOptions.Fields.Count > 0)
+        {
+            <MudTable Items="Model.SubjectOptions.Fields"
+                      Dense="true"
+                      Hover="true"
+                      Class="mt-3">
+                <HeaderContent>
+                    <MudTh Style="width:90px;">Order</MudTh>
+                    <MudTh>Field</MudTh>
+                    <MudTh>OID</MudTh>
+                    <MudTh>Encoding</MudTh>
+                    <MudTh>Values</MudTh>
+                    <MudTh>Multiple values mode</MudTh>
+                    <MudTh Style="width:60px;"></MudTh>
+                </HeaderContent>
+
+                <RowTemplate>
+                    <MudTd DataLabel="Order">
+                        <MudStack Row="true" Spacing="0" AlignItems="AlignItems.Center">
+                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp"
+                                           Size="Size.Small"
+                                           Disabled="@IsFirstField(context)"
+                                           OnClick="() => MoveFieldUp(context)" />
+
+                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown"
+                                           Size="Size.Small"
+                                           Disabled="@IsLastField(context)"
+                                           OnClick="() => MoveFieldDown(context)" />
+                        </MudStack>
+                    </MudTd>
+
+                    <MudTd DataLabel="Field">
+                        @context.DisplayName
+                    </MudTd>
+
+                    <MudTd DataLabel="OID">
+                        @context.Oid
+                    </MudTd>
+
+                    <MudTd DataLabel="Encoding">
+                        @GetEncodingLabel(context.Encoding)
+                    </MudTd>
+
+                    <MudTd DataLabel="Values">
+                        @if (context.Values.Count == 1)
+                        {
+                            <MudText Typo="Typo.body2">
+                                @context.Values[0]
+                            </MudText>
+                        }
+                        else
+                        {
+                            <ul style="margin:0; padding-left:18px;">
+                                @foreach (string value in context.Values)
+                                {
+                                    <li>@value</li>
+                                }
+                            </ul>
+                        }
+                    </MudTd>
+
+                    <MudTd DataLabel="Multiple values mode">
+                        @if (context.Values.Count > 1)
+                        {
+                            <MudText Typo="Typo.body2">
+                                @GetMultipleValueModeLabel(context.MultipleValueMode)
+                            </MudText>
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2">-</MudText>
+                        }
+                    </MudTd>
+
+                    <MudTd>
+                        <MudStack Row="true" Spacing="0" AlignItems="AlignItems.Center">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Color="Color.Primary"
+                                           Size="Size.Small"
+                                           OnClick="() => EditFieldAsync(context)" />
+
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           OnClick="() => RemoveField(context)" />
+                        </MudStack>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+        else if (!SubjectFieldsDisabled)
+        {
+            <MudText Typo="Typo.caption" Class="mt-3 d-block">
+                No subject fields added.
+            </MudText>
+        }
+    </MudCardContent>
+</MudCard>

@@ -1,0 +1,129 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudAlert Severity="Severity.Info"
+              Dense="true"
+              Variant="Variant.Outlined">
+        CT Precertificate Poison is used on Certificate Transparency precertificates.
+        The valid value is ASN.1 NULL encoded as DER bytes 05 00. This extension should normally be marked critical.
+    </MudAlert>
+
+    @if (!Model.Critical)
+    {
+        <MudAlert Severity="Severity.Warning"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            RFC 6962 precertificates use this extension as critical. Keeping it non-critical is useful only for negative testing.
+        </MudAlert>
+    }
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Malformed value options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Use malformed empty SEQUENCE instead of ASN.1 NULL"
+                             Dense="true"
+                             Value="Model.UseMalformedEmptySequenceValue"
+                             ValueChanged="OnUseMalformedEmptySequenceValueChanged" />
+
+                <MudCheckBox T="bool"
+                             Label="Use malformed UTF8String instead of ASN.1 NULL"
+                             Dense="true"
+                             Value="Model.UseMalformedUtf8StringValue"
+                             ValueChanged="OnUseMalformedUtf8StringValueChanged" />
+
+                @if (Model.UseMalformedUtf8StringValue)
+                {
+                    <MudTextField T="string"
+                                  Label="Malformed UTF8String value"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Immediate="true"
+                                  Value="Model.MalformedUtf8StringValue"
+                                  ValueChanged="value => Model.MalformedUtf8StringValue = value"
+                                  Placeholder="not-null" />
+                }
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    <MudDivider Class="my-2" />
+
+    <MudText Typo="Typo.subtitle2">Encoded value preview</MudText>
+
+    <MudTable Items="PreviewRows"
+              Dense="true"
+              Hover="true"
+              Class="mt-2">
+        <HeaderContent>
+            <MudTh>Mode</MudTh>
+            <MudTh>ASN.1 value</MudTh>
+            <MudTh>DER bytes</MudTh>
+        </HeaderContent>
+
+        <RowTemplate>
+            <MudTd>@context.Mode</MudTd>
+            <MudTd>@context.Asn1Value</MudTd>
+            <MudTd>@context.DerBytes</MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudStack>
+
+@code {
+    [Parameter]
+    public CtPrecertificatePoisonExtensionOptions Model { get; set; } = default!;
+
+    private IReadOnlyList<PreviewRow> PreviewRows =>
+    [
+        GetPreviewRow()
+    ];
+
+    private void OnUseMalformedEmptySequenceValueChanged(bool value)
+    {
+        Model.UseMalformedEmptySequenceValue = value;
+
+        if (value)
+        {
+            Model.UseMalformedUtf8StringValue = false;
+        }
+    }
+
+    private void OnUseMalformedUtf8StringValueChanged(bool value)
+    {
+        Model.UseMalformedUtf8StringValue = value;
+
+        if (value)
+        {
+            Model.UseMalformedEmptySequenceValue = false;
+        }
+    }
+
+    private PreviewRow GetPreviewRow()
+    {
+        if (Model.UseMalformedEmptySequenceValue)
+        {
+            return new PreviewRow(
+                "Malformed",
+                "SEQUENCE {}",
+                "30 00");
+        }
+
+        if (Model.UseMalformedUtf8StringValue)
+        {
+            return new PreviewRow(
+                "Malformed",
+                "UTF8String",
+                "0C ...");
+        }
+
+        return new PreviewRow(
+            "Valid",
+            "NULL",
+            "05 00");
+    }
+
+    private sealed record PreviewRow(
+        string Mode,
+        string Asn1Value,
+        string DerBytes);
+}

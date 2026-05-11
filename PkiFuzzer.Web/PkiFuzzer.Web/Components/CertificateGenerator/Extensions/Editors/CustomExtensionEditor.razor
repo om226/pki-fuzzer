@@ -1,0 +1,85 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudGrid Spacing="2">
+    <MudItem xs="12" md="6">
+        <MudTextField Label="Custom extension OID"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Immediate="true"
+                      @bind-Value="Model.CustomOid"
+                      Placeholder="1.2.3.4.5" />
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudSelect T="CustomExtensionValueMode"
+                   Label="Value mode"
+                   Variant="Variant.Outlined"
+                   Margin="Margin.Dense"
+                   @bind-Value="Model.ValueMode">
+            <MudSelectItem Value="CustomExtensionValueMode.RawEncodedValue">
+                Raw encoded value
+            </MudSelectItem>
+            <MudSelectItem Value="CustomExtensionValueMode.Asn1Definition">
+                ASN.1 definition
+            </MudSelectItem>
+        </MudSelect>
+    </MudItem>
+
+    @if (Model.ValueMode == CustomExtensionValueMode.RawEncodedValue)
+    {
+        <MudItem xs="12" md="4">
+            <MudSelect T="CustomExtensionRawEncoding"
+                       Label="Raw encoding"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       @bind-Value="Model.RawEncoding">
+                <MudSelectItem Value="CustomExtensionRawEncoding.Hex">
+                    HEX
+                </MudSelectItem>
+                <MudSelectItem Value="CustomExtensionRawEncoding.Base64">
+                    Base64
+                </MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="8">
+            <MudTextField Label="Raw DER value"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Lines="6"
+                          Immediate="true"
+                          @bind-Value="Model.RawEncodedValue"
+                          Placeholder="0500" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined">
+                The value must be the DER encoded ASN.1 value of the extension. Do not include the outer X.509 extnValue OCTET STRING.
+            </MudAlert>
+        </MudItem>
+    }
+    else
+    {
+        <MudItem xs="12">
+            <MudTextField Label="ASN.1 definition JSON"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Lines="16"
+                          Immediate="true"
+                          @bind-Value="Model.Asn1DefinitionJson" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <MudAlert Severity="Severity.Info" Dense="true" Variant="Variant.Outlined">
+                Supported ASN.1 types: Sequence, Set, ObjectIdentifier, Integer, Enumerated, Boolean, Null,
+                OctetString, BitString, Utf8String, PrintableString, Ia5String, BmpString,
+                GeneralizedTime, UtcTime and ContextSpecific.
+            </MudAlert>
+        </MudItem>
+    }
+</MudGrid>
+
+@code {
+    [Parameter]
+    public CustomExtensionOptions Model { get; set; } = default!;
+}

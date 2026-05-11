@@ -1,0 +1,239 @@
+﻿@using PkiFuzzer.Core.Constants.Certificates
+@using PkiFuzzer.Core.Models.Certificates.Extensions
+@using PkiFuzzer.Core.Utils
+
+<MudStack Spacing="2">
+    <MudAlert Severity="Severity.Info"
+              Dense="true"
+              Variant="Variant.Outlined">
+        Subject Directory Attributes adds additional directory attributes to the certificate subject.
+        The OUG 140 sample uses UTF8String values with CP, TL, ID, DM, CE, AC, IN and EX prefixes.
+    </MudAlert>
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="OUG 140 sample" Expanded="true">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudAlert Severity="Severity.Warning"
+                          Dense="true"
+                          Variant="Variant.Outlined">
+                    The OID base below is a test value. Replace it with the official OID base when available.
+                </MudAlert>
+
+                <MudTextField T="string"
+                              Label="OUG 140 OID base"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              Value="Model.Oug140OidBase"
+                              ValueChanged="OnOug140OidBaseChanged"
+                              Placeholder="1.3.6.1.4.1.xxxxx" />
+
+                <MudStack Row="true" Spacing="2">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               OnClick="LoadOug140ArchitectSample">
+                        Load architect sample
+                    </MudButton>
+
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               OnClick="LoadOug140MultipleRightsSample">
+                        Load multiple rights sample
+                    </MudButton>
+                </MudStack>
+            </MudStack>
+        </MudExpansionPanel>
+
+        <MudExpansionPanel Text="Options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Critical"
+                             Dense="true"
+                             Value="Model.Critical"
+                             ValueChanged="value => Model.Critical = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty extension"
+                             Dense="true"
+                             Value="Model.AllowEmptyExtension"
+                             ValueChanged="value => Model.AllowEmptyExtension = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow duplicate attribute OIDs"
+                             Dense="true"
+                             Value="Model.AllowDuplicateAttributeOids"
+                             ValueChanged="value => Model.AllowDuplicateAttributeOids = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty attribute OID"
+                             Dense="true"
+                             Value="Model.AllowEmptyAttributeOid"
+                             ValueChanged="value => Model.AllowEmptyAttributeOid = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty attribute value"
+                             Dense="true"
+                             Value="Model.AllowEmptyAttributeValue"
+                             ValueChanged="value => Model.AllowEmptyAttributeValue = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Encode attribute type as UTF8String instead of OBJECT IDENTIFIER"
+                             Dense="true"
+                             Value="Model.UseMalformedAttributeTypeEncoding"
+                             ValueChanged="OnUseMalformedAttributeTypeEncodingChanged" />
+
+                <MudCheckBox T="bool"
+                             Label="Enforce OUG 140 maximum of 64 characters including prefix"
+                             Dense="true"
+                             Value="Model.EnforceOug140Max64Characters"
+                             ValueChanged="value => Model.EnforceOug140Max64Characters = value" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    <MudDivider Class="my-2" />
+
+    <MudGrid Spacing="2" Class="d-flex align-content-center align-center">
+        <MudItem xs="12" md="2">
+            <MudTextField T="string"
+                          Label="Attribute OID"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="_attributeOid"
+                          ValueChanged="OnAttributeOidChanged"
+                          Placeholder="1.3.6.1.4.1.x.1" />
+        </MudItem>
+
+        <MudItem xs="12" md="2">
+            <MudTextField T="string"
+                          Label="Display name"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="_displayName"
+                          ValueChanged="OnDisplayNameChanged"
+                          Placeholder="Professional capacity" />
+        </MudItem>
+
+        <MudItem xs="12" md="1">
+            <MudTextField T="string"
+                          Label="Prefix"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="_prefix"
+                          ValueChanged="OnPrefixChanged"
+                          Placeholder="CP" />
+        </MudItem>
+
+        <MudItem xs="12" md="3">
+            <MudTextField T="string"
+                          Label="Content"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="_content"
+                          ValueChanged="OnContentChanged"
+                          Placeholder="architect" />
+        </MudItem>
+
+        <MudItem xs="12" md="2">
+            <MudSelect T="SubjectDirectoryAttributeValueEncoding"
+                       Label="Encoding"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Value="_encoding"
+                       ValueChanged="OnEncodingChanged">
+                <MudSelectItem Value="SubjectDirectoryAttributeValueEncoding.Utf8String">
+                    UTF8String
+                </MudSelectItem>
+                <MudSelectItem Value="SubjectDirectoryAttributeValueEncoding.PrintableString">
+                    PrintableString
+                </MudSelectItem>
+                <MudSelectItem Value="SubjectDirectoryAttributeValueEncoding.Ia5String">
+                    IA5String
+                </MudSelectItem>
+                <MudSelectItem Value="SubjectDirectoryAttributeValueEncoding.BmpString">
+                    BMPString
+                </MudSelectItem>
+                <MudSelectItem Value="SubjectDirectoryAttributeValueEncoding.OctetStringUtf8">
+                    OCTET STRING / UTF-8 bytes
+                </MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="1">
+            <MudCheckBox T="bool"
+                         Label="Prefix format"
+                         Dense="true"
+                         Value="_usePrefixAndContentFormat"
+                         ValueChanged="OnUsePrefixAndContentFormatChanged" />
+        </MudItem>
+
+        <MudItem xs="12" md="1" Class="d-flex justify-end">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Style="height:40px; min-width:100px;"
+                       Disabled="@AddAttributeDisabled"
+                       OnClick="AddAttribute">
+                Add
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+
+    <MudDivider Class="my-2" />
+
+    @if (Model.Attributes.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            No Subject Directory Attribute is configured.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="Model.Attributes"
+                  Dense="true"
+                  Hover="true">
+            <HeaderContent>
+                <MudTh>OID</MudTh>
+                <MudTh>Name</MudTh>
+                <MudTh>Prefix</MudTh>
+                <MudTh>Content</MudTh>
+                <MudTh>Effective value</MudTh>
+                <MudTh>Encoding</MudTh>
+                <MudTh>Length</MudTh>
+                <MudTh Style="width:55px;"></MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>@context.AttributeOid</MudTd>
+                <MudTd>@context.DisplayName</MudTd>
+                <MudTd>@context.Prefix</MudTd>
+                <MudTd>@context.Content</MudTd>
+                <MudTd>@context.EffectiveValue</MudTd>
+                <MudTd>@context.Encoding</MudTd>
+                <MudTd>@context.EffectiveValue.Length</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="() => RemoveAttribute(context)" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudStack>
+
+@code {
+    
+}

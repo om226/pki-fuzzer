@@ -1,0 +1,33 @@
+﻿@using PkiFuzzer.Web.Config
+@inject ApplicationPathOptions AppPathOptions
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <base href="@AppPathOptions.BaseHref" />
+
+    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" />
+    <link href="@Assets["app.css"]" rel="stylesheet" />
+    <link href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" rel="stylesheet" />
+    <link rel="icon" type="image/x-icon" href="@Assets["images/favicon.ico"]" />
+
+    <ResourcePreloader />
+    <ImportMap />
+    <HeadOutlet />
+
+    <script src="@Assets["js/download.js"]"></script>
+</head>
+
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+</body>
+
+</html>

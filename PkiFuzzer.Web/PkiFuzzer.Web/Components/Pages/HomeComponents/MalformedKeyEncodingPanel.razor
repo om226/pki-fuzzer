@@ -1,0 +1,197 @@
+﻿@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.KeyFuzzing
+@using PkiFuzzer.Core.Models.KeyTypes.Ec
+@using PkiFuzzer.Core.Models.KeyTypes.MlDsa
+@using PkiFuzzer.Core.Models.KeyTypes.MlKem
+@using PkiFuzzer.Core.Models.KeyTypes.Rsa
+@using PkiFuzzer.Core.Models.KeyTypes.SlhDsa
+
+<MudExpansionPanels Class="mt-4">
+    <MudExpansionPanel Text="Key negative testing / malformed key encoding">
+        <MudStack Spacing="2">
+            <MudCheckBox T="bool"
+                         Label="Enable malformed key encoding"
+                         Dense="true"
+                         Value="Model.MalformedKeyEncoding.Enabled"
+                         ValueChanged="OnEnabledChanged" />
+
+            @if (Model.MalformedKeyEncoding.Enabled)
+            {
+                <MudAlert Severity="Severity.Warning"
+                          Variant="Variant.Outlined"
+                          Dense="true">
+                    CSR and certificate mutations are applied after signing. Signature validation is expected to fail for those artifacts.
+                </MudAlert>
+
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" md="4">
+                        <MudText Typo="Typo.subtitle2">Targets</MudText>
+
+                        <MudCheckBox T="bool"
+                                     Label="public-key.pem"
+                                     Dense="true"
+                                     Value="HasTarget(MalformedKeyEncodingTargets.PublicKeyPem)"
+                                     ValueChanged="value => SetTarget(MalformedKeyEncodingTargets.PublicKeyPem, value)" />
+
+                        <MudCheckBox T="bool"
+                                     Label="request.csr.pem SubjectPublicKeyInfo"
+                                     Dense="true"
+                                     Value="HasTarget(MalformedKeyEncodingTargets.CsrSubjectPublicKeyInfo)"
+                                     ValueChanged="value => SetTarget(MalformedKeyEncodingTargets.CsrSubjectPublicKeyInfo, value)" />
+
+                        <MudCheckBox T="bool"
+                                     Label="certificate.pem / certificate.crt SubjectPublicKeyInfo"
+                                     Dense="true"
+                                     Value="HasTarget(MalformedKeyEncodingTargets.CertificateSubjectPublicKeyInfo)"
+                                     ValueChanged="value => SetTarget(MalformedKeyEncodingTargets.CertificateSubjectPublicKeyInfo, value)" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="8">
+                        <MudSelect T="MalformedSubjectPublicKeyInfoMode"
+                                   Label="SPKI mutation"
+                                   Variant="Variant.Outlined"
+                                   Value="Model.MalformedKeyEncoding.SubjectPublicKeyInfoMode"
+                                   ValueChanged="OnModeChanged">
+                            @foreach (MalformedSubjectPublicKeyInfoMode mode in AvailableModes)
+                            {
+                                <MudSelectItem Value="@mode">@GetModeLabel(mode)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            }
+        </MudStack>
+    </MudExpansionPanel>
+</MudExpansionPanels>
+
+@code {
+    [Parameter]
+    public CertificateBuildRequest Model { get; set; } = default!;
+
+    private IReadOnlyList<MalformedSubjectPublicKeyInfoMode> AvailableModes =>
+        Model.KeyType switch
+        {
+            RsaKeyType =>
+            [
+                MalformedSubjectPublicKeyInfoMode.WrongAlgorithmOid,
+                MalformedSubjectPublicKeyInfoMode.MissingAlgorithmParameters,
+                MalformedSubjectPublicKeyInfoMode.NullAlgorithmParameters,
+                MalformedSubjectPublicKeyInfoMode.EmptySubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.TruncatedSubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.ExtraBytesInSubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.RsaSequenceWithMissingExponent,
+                MalformedSubjectPublicKeyInfoMode.RsaSequenceWithEvenExponent
+            ],
+
+            EcKeyType =>
+            [
+                MalformedSubjectPublicKeyInfoMode.WrongAlgorithmOid,
+                MalformedSubjectPublicKeyInfoMode.MissingAlgorithmParameters,
+                MalformedSubjectPublicKeyInfoMode.NullAlgorithmParameters,
+                MalformedSubjectPublicKeyInfoMode.EmptySubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.TruncatedSubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.ExtraBytesInSubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.EcPointWithInvalidPrefix,
+                MalformedSubjectPublicKeyInfoMode.EcPointTruncated,
+                MalformedSubjectPublicKeyInfoMode.EcCurveOidMismatch
+            ],
+
+            MlDsaKeyType or MlKemKeyType or SlhDsaKeyType =>
+            [
+                MalformedSubjectPublicKeyInfoMode.WrongAlgorithmOid,
+                MalformedSubjectPublicKeyInfoMode.MissingAlgorithmParameters,
+                MalformedSubjectPublicKeyInfoMode.NullAlgorithmParameters,
+                MalformedSubjectPublicKeyInfoMode.EmptySubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.TruncatedSubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.ExtraBytesInSubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.PqcParameterSetOidMismatch
+            ],
+
+            _ =>
+            [
+                MalformedSubjectPublicKeyInfoMode.WrongAlgorithmOid,
+                MalformedSubjectPublicKeyInfoMode.EmptySubjectPublicKeyBitString,
+                MalformedSubjectPublicKeyInfoMode.TruncatedSubjectPublicKeyBitString
+            ]
+        };
+
+    protected override void OnParametersSet()
+    {
+        if (!AvailableModes.Contains(Model.MalformedKeyEncoding.SubjectPublicKeyInfoMode))
+        {
+            Model.MalformedKeyEncoding.SubjectPublicKeyInfoMode = AvailableModes[0];
+        }
+    }
+
+    private void OnEnabledChanged(bool enabled)
+    {
+        Model.MalformedKeyEncoding.Enabled = enabled;
+
+        if (enabled &&
+            Model.MalformedKeyEncoding.SubjectPublicKeyInfoMode == MalformedSubjectPublicKeyInfoMode.None)
+        {
+            Model.MalformedKeyEncoding.SubjectPublicKeyInfoMode = AvailableModes[0];
+        }
+    }
+
+    private void OnModeChanged(MalformedSubjectPublicKeyInfoMode mode)
+    {
+        Model.MalformedKeyEncoding.SubjectPublicKeyInfoMode = mode;
+    }
+
+    private bool HasTarget(MalformedKeyEncodingTargets target)
+    {
+        return Model.MalformedKeyEncoding.Targets.HasFlag(target);
+    }
+
+    private void SetTarget(MalformedKeyEncodingTargets target, bool selected)
+    {
+        Model.MalformedKeyEncoding.Targets = selected
+            ? Model.MalformedKeyEncoding.Targets | target
+            : Model.MalformedKeyEncoding.Targets & ~target;
+    }
+
+    private static string GetModeLabel(MalformedSubjectPublicKeyInfoMode mode)
+    {
+        return mode switch
+        {
+            MalformedSubjectPublicKeyInfoMode.WrongAlgorithmOid =>
+                "Wrong AlgorithmIdentifier OID",
+
+            MalformedSubjectPublicKeyInfoMode.MissingAlgorithmParameters =>
+                "Missing AlgorithmIdentifier parameters",
+
+            MalformedSubjectPublicKeyInfoMode.NullAlgorithmParameters =>
+                "NULL AlgorithmIdentifier parameters",
+
+            MalformedSubjectPublicKeyInfoMode.EmptySubjectPublicKeyBitString =>
+                "Empty subjectPublicKey BIT STRING",
+
+            MalformedSubjectPublicKeyInfoMode.TruncatedSubjectPublicKeyBitString =>
+                "Truncated subjectPublicKey BIT STRING",
+
+            MalformedSubjectPublicKeyInfoMode.ExtraBytesInSubjectPublicKeyBitString =>
+                "Extra bytes in subjectPublicKey BIT STRING",
+
+            MalformedSubjectPublicKeyInfoMode.RsaSequenceWithMissingExponent =>
+                "RSA public key sequence with missing exponent",
+
+            MalformedSubjectPublicKeyInfoMode.RsaSequenceWithEvenExponent =>
+                "RSA public exponent is even",
+
+            MalformedSubjectPublicKeyInfoMode.EcPointWithInvalidPrefix =>
+                "EC public point with invalid prefix",
+
+            MalformedSubjectPublicKeyInfoMode.EcPointTruncated =>
+                "EC public point truncated",
+
+            MalformedSubjectPublicKeyInfoMode.EcCurveOidMismatch =>
+                "EC curve OID mismatch",
+
+            MalformedSubjectPublicKeyInfoMode.PqcParameterSetOidMismatch =>
+                "PQC parameter set / algorithm OID mismatch",
+
+            _ => mode.ToString()
+        };
+    }
+}

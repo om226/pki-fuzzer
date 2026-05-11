@@ -1,0 +1,239 @@
+﻿@using System.Text.RegularExpressions
+@using PkiFuzzer.Core.Constants.Certificates
+@using PkiFuzzer.Core.Constants.Oid
+@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudCheckBox T="bool"
+                 Label="Allow empty values for negative testing"
+                 Dense="true"
+                 Value="Model.AllowEmptyGeneralNameValues"
+                 ValueChanged="OnAllowEmptyValuesChanged" />
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="3">
+            <MudSelect T="GeneralNameKind"
+                       Label="Name type"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Value="_kind"
+                       ValueChanged="OnKindChanged">
+                <MudSelectItem Value="GeneralNameKind.OtherName">otherName</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.Rfc822Name">rfc822Name / email</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.DnsName">dNSName</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.X400Address">x400Address</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.DirectoryName">directoryName</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.EdiPartyName">ediPartyName</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.UniformResourceIdentifier">uniformResourceIdentifier</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.IPAddress">iPAddress</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.RegisteredID">registeredID</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        @if (_kind == GeneralNameKind.OtherName)
+        {
+            <MudItem xs="12" md="3">
+                <MudAutocomplete T="OtherNameTypeCatalogItem"
+                                 Label="OtherName type"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 SearchFunc="SearchOtherNameTypesAsync"
+                                 ToStringFunc="FormatOtherNameType"
+                                 Value="_selectedOtherNameType"
+                                 ValueChanged="OnSelectedOtherNameTypeChanged"
+                                 Text="@_otherNameTypeSearchText"
+                                 TextChanged="OnOtherNameTypeSearchTextChanged"
+                                 CoerceText="false"
+                                 ResetValueOnEmptyText="false"
+                                 Clearable="true"
+                                 Immediate="true"
+                                 MaxItems="@null"
+                                 Placeholder="Search UPN, XMPP, DNS SRV or enter custom OID" />
+            </MudItem>
+
+            <MudItem xs="12" md="2">
+                <MudSelect T="SubjectFieldEncoding"
+                           Label="Value encoding"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Value="_otherNameEncoding"
+                           ValueChanged="OnOtherNameEncodingChanged">
+                    <MudSelectItem Value="SubjectFieldEncoding.Utf8String">UTF8String</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.PrintableString">PrintableString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.Ia5String">IA5String</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.BmpString">BMPString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.TeletexString">TeletexString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.UniversalString">UniversalString</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" md="3">
+                <MudTextField T="string"
+                              Label="OtherName value"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Value="_value"
+                              ValueChanged="OnValueChanged"
+                              Placeholder="@OtherNameValuePlaceholder" />
+            </MudItem>
+        }
+        else if (_kind == GeneralNameKind.EdiPartyName)
+        {
+            <MudItem xs="12" md="2">
+                <MudTextField T="string"
+                              Label="Name assigner"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Value="_ediPartyNameAssigner"
+                              ValueChanged="OnEdiPartyNameAssignerChanged"
+                              Placeholder="Optional" />
+            </MudItem>
+
+            <MudItem xs="12" md="2">
+                <MudTextField T="string"
+                              Label="Party name"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Value="_ediPartyName"
+                              ValueChanged="OnEdiPartyNameChanged"
+                              Placeholder="Required" />
+            </MudItem>
+
+            <MudItem xs="12" md="2">
+                <MudSelect T="SubjectFieldEncoding"
+                           Label="Assigner encoding"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Value="_ediPartyNameAssignerEncoding"
+                           ValueChanged="OnEdiPartyNameAssignerEncodingChanged">
+                    <MudSelectItem Value="SubjectFieldEncoding.Utf8String">UTF8String</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.PrintableString">PrintableString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.BmpString">BMPString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.TeletexString">TeletexString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.UniversalString">UniversalString</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" md="2">
+                <MudSelect T="SubjectFieldEncoding"
+                           Label="Party encoding"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Value="_ediPartyNameEncoding"
+                           ValueChanged="OnEdiPartyNameEncodingChanged">
+                    <MudSelectItem Value="SubjectFieldEncoding.Utf8String">UTF8String</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.PrintableString">PrintableString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.BmpString">BMPString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.TeletexString">TeletexString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.UniversalString">UniversalString</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+        }
+        else
+        {
+            <MudItem xs="12" md="7">
+                <MudTextField T="string"
+                              Label="@ValueLabel"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Value="_value"
+                              ValueChanged="OnValueChanged"
+                              Placeholder="@ValuePlaceholder" />
+            </MudItem>
+        }
+
+        <MudItem xs="12" md="2" Class="d-flex align-center">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Style="height:40px;"
+                       Disabled="@AddNameDisabled"
+                       OnClick="AddName">
+                Add
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    @if (_kind == GeneralNameKind.OtherName && _selectedOtherNameType is not null)
+    {
+        <MudAlert Severity="@GetOtherNameAlertSeverity()"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            @GetOtherNameHelpText()
+        </MudAlert>
+    }
+
+    @if (_kind == GeneralNameKind.X400Address)
+    {
+        <MudAlert Severity="Severity.Warning"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            x400Address has no common string format in BouncyCastle. The value is expected as DER HEX for backend processing.
+        </MudAlert>
+    }
+
+    @if (UsesFixedEncoding)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            @FixedEncodingHelpText
+        </MudAlert>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+
+    @if (Model.Names.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            No alternative name is selected. This generates an empty GeneralNames sequence.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="Model.Names"
+                  Dense="true"
+                  Hover="true"
+                  Class="mt-2">
+            <HeaderContent>
+                <MudTh>Type</MudTh>
+                <MudTh>Value</MudTh>
+                <MudTh>Details</MudTh>
+                <MudTh Style="width:55px;"></MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd DataLabel="Type">
+                    @context.Kind
+                </MudTd>
+
+                <MudTd DataLabel="Value">
+                    @GetDisplayValue(context)
+                </MudTd>
+
+                <MudTd DataLabel="Details">
+                    @GetDetails(context)
+                </MudTd>
+
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="() => RemoveName(context)" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudStack>
+
+@code {
+    
+}

@@ -1,0 +1,363 @@
+﻿@using PkiFuzzer.Core.Constants.Certificates
+@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.Certificates.Extensions
+@using PkiFuzzer.Core.Utils
+
+<MudStack Spacing="2">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="3">
+            <MudAutocomplete T="AuthorityInformationAccessMethodCatalogItem"
+                             Label="Access method"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             SearchFunc="SearchAccessMethodsAsync"
+                             ToStringFunc="FormatAccessMethod"
+                             Value="_selectedAccessMethod"
+                             ValueChanged="OnSelectedAccessMethodChanged"
+                             Text="@_accessMethodSearchText"
+                             TextChanged="OnAccessMethodSearchTextChanged"
+                             CoerceText="false"
+                             ResetValueOnEmptyText="false"
+                             Clearable="true"
+                             Immediate="true"
+                             MaxItems="@null"
+                             Placeholder="Search OCSP, CA Issuers or enter custom OID" />
+        </MudItem>
+
+        <MudItem xs="12" md="3">
+            <MudSelect T="GeneralNameKind"
+                       Label="Access location type"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Value="_accessLocationKind"
+                       ValueChanged="OnAccessLocationKindChanged">
+                <MudSelectItem Value="GeneralNameKind.UniformResourceIdentifier">URI</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.DnsName">DNS name</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.Rfc822Name">Email</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.DirectoryName">Directory name</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.IPAddress">IP address</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.RegisteredID">Registered ID</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField T="string"
+                          Label="@AccessLocationValueLabel"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="_accessLocationValue"
+                          ValueChanged="OnAccessLocationValueChanged"
+                          Placeholder="@AccessLocationValuePlaceholder" />
+        </MudItem>
+
+        <MudItem xs="12" md="2" Class="d-flex align-center">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Style="height:40px;"
+                       Disabled="@AddAccessDescriptionDisabled"
+                       OnClick="AddAccessDescription">
+                Add
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Allow custom access method OID"
+                             Dense="true"
+                             Value="Model.AllowCustomAccessMethodOid"
+                             ValueChanged="OnAllowCustomAccessMethodOidChanged" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty access location value for negative testing"
+                             Dense="true"
+                             Value="Model.AllowEmptyAccessLocationValue"
+                             ValueChanged="OnAllowEmptyAccessLocationValueChanged" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    @if (UsesFixedEncoding)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            @FixedEncodingHelpText
+        </MudAlert>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+
+    @if (Model.AccessDescriptions.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            No access description is selected. This generates an empty AuthorityInformationAccess sequence.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="Model.AccessDescriptions"
+                  Dense="true"
+                  Hover="true"
+                  Class="mt-2">
+            <HeaderContent>
+                <MudTh>Access method</MudTh>
+                <MudTh>Method OID</MudTh>
+                <MudTh>Location type</MudTh>
+                <MudTh>Location value</MudTh>
+                <MudTh Style="width:55px;"></MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd DataLabel="Access method">
+                    @context.AccessMethodDisplayName
+                </MudTd>
+
+                <MudTd DataLabel="Method OID">
+                    @context.AccessMethodOid
+                </MudTd>
+
+                <MudTd DataLabel="Location type">
+                    @context.AccessLocationKind
+                </MudTd>
+
+                <MudTd DataLabel="Location value">
+                    @(string.IsNullOrEmpty(context.AccessLocationValue) ? "(empty)" : context.AccessLocationValue)
+                </MudTd>
+
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="() => RemoveAccessDescription(context)" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudStack>
+
+@code {
+    [Parameter]
+    public AuthorityInformationAccessExtensionOptions Model { get; set; } = default!;
+
+    private AuthorityInformationAccessMethodCatalogItem? _selectedAccessMethod;
+    private string? _accessMethodSearchText;
+    private string? _accessLocationValue;
+    private string? _error;
+
+    private GeneralNameKind _accessLocationKind =
+        GeneralNameKind.UniformResourceIdentifier;
+
+    private bool AddAccessDescriptionDisabled =>
+        string.IsNullOrWhiteSpace(GetSelectedAccessMethodOid()) ||
+        (!Model.AllowEmptyAccessLocationValue && string.IsNullOrWhiteSpace(_accessLocationValue));
+
+    private bool UsesFixedEncoding => _accessLocationKind is
+        GeneralNameKind.Rfc822Name or
+        GeneralNameKind.DnsName or
+        GeneralNameKind.UniformResourceIdentifier or
+        GeneralNameKind.IPAddress or
+        GeneralNameKind.RegisteredID or
+        GeneralNameKind.DirectoryName;
+
+    private string FixedEncodingHelpText => _accessLocationKind switch
+    {
+        GeneralNameKind.Rfc822Name => "rfc822Name is encoded as IA5String.",
+        GeneralNameKind.DnsName => "dNSName is encoded as IA5String.",
+        GeneralNameKind.UniformResourceIdentifier => "uniformResourceIdentifier is encoded as IA5String.",
+        GeneralNameKind.IPAddress => "iPAddress is encoded as an OCTET STRING.",
+        GeneralNameKind.RegisteredID => "registeredID is encoded as OBJECT IDENTIFIER.",
+        GeneralNameKind.DirectoryName => "directoryName is encoded as X.500 Name.",
+        _ => string.Empty
+    };
+
+    private string AccessLocationValueLabel => _accessLocationKind switch
+    {
+        GeneralNameKind.UniformResourceIdentifier => "Access URI",
+        GeneralNameKind.DnsName => "DNS name",
+        GeneralNameKind.Rfc822Name => "Email address",
+        GeneralNameKind.DirectoryName => "Directory name",
+        GeneralNameKind.IPAddress => "IP address",
+        GeneralNameKind.RegisteredID => "Registered OID",
+        _ => "Value"
+    };
+
+    private string AccessLocationValuePlaceholder => _accessLocationKind switch
+    {
+        GeneralNameKind.UniformResourceIdentifier => "http://ocsp.example.test or http://ca.example.test/ca.cer",
+        GeneralNameKind.DnsName => "ocsp.example.test",
+        GeneralNameKind.Rfc822Name => "ocsp@example.test",
+        GeneralNameKind.DirectoryName => "CN=OCSP Responder,O=Example,C=RO",
+        GeneralNameKind.IPAddress => "192.0.2.1",
+        GeneralNameKind.RegisteredID => "1.2.3.4.5",
+        _ => "Value"
+    };
+
+    private Task<IEnumerable<AuthorityInformationAccessMethodCatalogItem>> SearchAccessMethodsAsync(
+        string value,
+        CancellationToken cancellationToken)
+    {
+        IEnumerable<AuthorityInformationAccessMethodCatalogItem> result = AuthorityInformationAccessMethodCatalog.StandardMethods;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            string searchValue = value.Trim();
+
+            result = result.Where(item =>
+                item.DisplayName.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                item.Code.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                item.Oid.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                item.Group.Contains(searchValue, StringComparison.OrdinalIgnoreCase));
+
+            if (Model.AllowCustomAccessMethodOid &&
+                ObjectIdentifierUtils.IsValidOid(searchValue))
+            {
+                string normalizedOid = ObjectIdentifierUtils.Normalize(searchValue);
+
+                bool alreadyKnown =
+                    AuthorityInformationAccessMethodCatalog.StandardMethods.Any(item =>
+                        string.Equals(item.Oid, normalizedOid, StringComparison.Ordinal));
+
+                if (!alreadyKnown)
+                {
+                    result = result.Prepend(
+                        AuthorityInformationAccessMethodCatalog.CreateCustom(normalizedOid));
+                }
+            }
+        }
+
+        return Task.FromResult(result);
+    }
+
+    private static string FormatAccessMethod(
+        AuthorityInformationAccessMethodCatalogItem? item)
+    {
+        return item is null
+            ? string.Empty
+            : $"{item.Group} / {item.DisplayName} ({item.Oid})";
+    }
+
+    private void OnSelectedAccessMethodChanged(
+        AuthorityInformationAccessMethodCatalogItem? item)
+    {
+        _selectedAccessMethod = item;
+        _accessMethodSearchText = item?.Oid;
+        _error = null;
+    }
+
+    private void OnAccessMethodSearchTextChanged(string? value)
+    {
+        _accessMethodSearchText = value;
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            _selectedAccessMethod = null;
+        }
+    }
+
+    private void OnAccessLocationKindChanged(GeneralNameKind kind)
+    {
+        _accessLocationKind = kind;
+        _accessLocationValue = null;
+        _error = null;
+    }
+
+    private void OnAccessLocationValueChanged(string? value)
+    {
+        _accessLocationValue = value;
+        _error = null;
+    }
+
+    private void OnAllowCustomAccessMethodOidChanged(bool value)
+    {
+        Model.AllowCustomAccessMethodOid = value;
+        _selectedAccessMethod = null;
+        _accessMethodSearchText = null;
+        _error = null;
+    }
+
+    private void OnAllowEmptyAccessLocationValueChanged(bool value)
+    {
+        Model.AllowEmptyAccessLocationValue = value;
+        _error = null;
+    }
+
+    private void AddAccessDescription()
+    {
+        _error = null;
+
+        string? accessMethodOid = GetSelectedAccessMethodOid();
+
+        if (string.IsNullOrWhiteSpace(accessMethodOid))
+        {
+            _error = "Access method OID is required.";
+            return;
+        }
+
+        if (!Model.AllowEmptyAccessLocationValue &&
+            string.IsNullOrWhiteSpace(_accessLocationValue))
+        {
+            _error = "Access location value is required.";
+            return;
+        }
+
+        if (_accessLocationKind == GeneralNameKind.RegisteredID &&
+            !ObjectIdentifierUtils.IsValidOid(_accessLocationValue))
+        {
+            _error = "Registered ID access location must be a valid object identifier.";
+            return;
+        }
+
+        AuthorityInformationAccessMethodCatalogItem? method = _selectedAccessMethod;
+
+        string normalizedMethodOid = ObjectIdentifierUtils.Normalize(accessMethodOid);
+
+        Model.AccessDescriptions.Add(new AuthorityInformationAccessEntry
+        {
+            AccessMethodCode = method?.Code ?? normalizedMethodOid,
+            AccessMethodDisplayName = method?.DisplayName ?? $"Custom access method: {normalizedMethodOid}",
+            AccessMethodOid = normalizedMethodOid,
+            IsCustomAccessMethod = method?.IsCustom ?? true,
+            AccessLocationKind = _accessLocationKind,
+            AccessLocationValue = _accessLocationValue?.Trim() ?? string.Empty
+        });
+
+        _selectedAccessMethod = null;
+        _accessMethodSearchText = null;
+        _accessLocationValue = null;
+        _accessLocationKind = GeneralNameKind.UniformResourceIdentifier;
+    }
+
+    private string? GetSelectedAccessMethodOid()
+    {
+        if (_selectedAccessMethod is not null)
+        {
+            return _selectedAccessMethod.Oid;
+        }
+
+        if (Model.AllowCustomAccessMethodOid &&
+            ObjectIdentifierUtils.IsValidOid(_accessMethodSearchText))
+        {
+            return ObjectIdentifierUtils.Normalize(_accessMethodSearchText!);
+        }
+
+        return null;
+    }
+
+    private void RemoveAccessDescription(AuthorityInformationAccessEntry entry)
+    {
+        Model.AccessDescriptions.Remove(entry);
+    }
+}

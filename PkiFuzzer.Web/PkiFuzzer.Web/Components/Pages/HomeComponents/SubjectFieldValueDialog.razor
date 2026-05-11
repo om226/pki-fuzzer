@@ -1,0 +1,199 @@
+﻿@using MudBlazor
+@using PkiFuzzer.Core.Models.Certificates
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText Typo="Typo.body2">
+                Field: <strong>@DisplayName</strong>
+            </MudText>
+
+            <MudText Typo="Typo.caption">
+                OID: @Oid
+            </MudText>
+
+            <MudTextField T="string"
+                          Label="Value or values"
+                          Variant="Variant.Outlined"
+                          Lines="5"
+                          Immediate="true"
+                          Value="_rawValues"
+                          ValueChanged="OnValuesChanged"
+                          Placeholder="Enter one value per line or separate values with ;" />
+
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Multiple values are detected from separate lines or semicolon-separated input.
+            </MudText>
+
+            <MudSelect T="SubjectFieldEncoding"
+                       Label="Encoding"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Value="_encoding"
+                       ValueChanged="OnEncodingChanged">
+                <MudSelectItem Value="SubjectFieldEncoding.Default">
+                    Default
+                </MudSelectItem>
+
+                <MudSelectItem Value="SubjectFieldEncoding.Utf8String">
+                    UTF8String
+                </MudSelectItem>
+
+                <MudSelectItem Value="SubjectFieldEncoding.PrintableString">
+                    PrintableString
+                </MudSelectItem>
+
+                <MudSelectItem Value="SubjectFieldEncoding.Ia5String">
+                    IA5String
+                </MudSelectItem>
+
+                <MudSelectItem Value="SubjectFieldEncoding.BmpString">
+                    BMPString
+                </MudSelectItem>
+
+                <MudSelectItem Value="SubjectFieldEncoding.TeletexString">
+                    TeletexString
+                </MudSelectItem>
+
+                <MudSelectItem Value="SubjectFieldEncoding.UniversalString">
+                    UniversalString
+                </MudSelectItem>
+            </MudSelect>
+
+            @if (Values.Count > 1)
+            {
+                <MudAlert Severity="Severity.Info"
+                          Dense="true"
+                          Variant="Variant.Outlined">
+                    Multiple values detected. Choose how they should be encoded in the subject.
+                </MudAlert>
+
+                <MudRadioGroup T="SubjectMultipleValueMode"
+                               Value="_multipleValueMode"
+                               ValueChanged="OnMultipleValueModeChanged">
+                    <MudRadio Value="SubjectMultipleValueMode.MultipleFieldInstances"
+                              Color="Color.Primary">
+                        Generate multiple instances of the same field
+                    </MudRadio>
+
+                    <MudRadio Value="SubjectMultipleValueMode.MultiValuedField"
+                              Color="Color.Primary">
+                        Generate one RDN with multiple values
+                    </MudRadio>
+                </MudRadioGroup>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <MudText Typo="Typo.caption" Color="Color.Error">
+                    @_error
+                </MudText>
+            }
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel">
+            Cancel
+        </MudButton>
+
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   OnClick="Submit">
+            @SubmitButtonText
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string DisplayName { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Oid { get; set; } = string.Empty;
+
+    [Parameter]
+    public SubjectFieldEntry? InitialEntry { get; set; }
+
+    private string? _rawValues;
+    private string? _error;
+
+    private SubjectFieldEncoding _encoding =
+        SubjectFieldEncoding.Default;
+
+    private SubjectMultipleValueMode _multipleValueMode =
+        SubjectMultipleValueMode.MultipleFieldInstances;
+
+    private string SubmitButtonText =>
+        InitialEntry is null ? "Add" : "Save";
+
+    private IReadOnlyList<string> Values =>
+        string.IsNullOrWhiteSpace(_rawValues)
+            ? []
+            : _rawValues
+                .Replace("\r\n", "\n")
+                .Replace('\r', '\n')
+                .Split(['\n', ';'], StringSplitOptions.RemoveEmptyEntries)
+                .Select(value => value.Trim())
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .ToList();
+
+    protected override void OnInitialized()
+    {
+        if (InitialEntry is null)
+        {
+            _rawValues = string.Empty;
+            _encoding = SubjectFieldEncoding.Default;
+            _multipleValueMode = SubjectMultipleValueMode.MultipleFieldInstances;
+            return;
+        }
+
+        _rawValues = string.Join(Environment.NewLine, InitialEntry.Values);
+        _encoding = InitialEntry.Encoding;
+        _multipleValueMode = InitialEntry.MultipleValueMode;
+    }
+
+    private void OnValuesChanged(string? value)
+    {
+        _rawValues = value;
+        _error = null;
+    }
+
+    private void OnEncodingChanged(SubjectFieldEncoding encoding)
+    {
+        _encoding = encoding;
+        _error = null;
+    }
+
+    private void OnMultipleValueModeChanged(SubjectMultipleValueMode multipleValueMode)
+    {
+        _multipleValueMode = multipleValueMode;
+        _error = null;
+    }
+
+    private void Submit()
+    {
+        IReadOnlyList<string> values = Values;
+
+        SubjectFieldEntry entry = new()
+        {
+            DisplayName = DisplayName,
+            Oid = Oid,
+            Values = values.ToList(),
+            Encoding = _encoding,
+            MultipleValueMode = values.Count > 1
+                ? _multipleValueMode
+                : SubjectMultipleValueMode.MultipleFieldInstances
+        };
+
+        MudDialog.Close(DialogResult.Ok(entry));
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}

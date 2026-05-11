@@ -1,0 +1,121 @@
+﻿{
+  "schemaVersion": 1,
+  "profileCode": "rfc5280-root-ca",
+  "profileVersion": "1.0.0",
+  "displayName": "RFC 5280 Root CA",
+  "description": "Generic self-signed root CA profile.",
+  "category": "RFC5280",
+  "complianceLevel": "rfcAligned",
+  "standards": [
+    {
+      "name": "RFC 5280",
+      "version": null,
+      "section": "4.2",
+      "url": null
+    }
+  ],
+  "output": {
+    "generateCsr": true,
+    "generateCertificate": true,
+    "defaultOutputMode": "SelfSignedCertificate"
+  },
+  "key": {
+    "allowedKeyTypes": [
+      "RSA",
+      "EC"
+    ],
+    "defaultKeyType": "RSA",
+    "rsa": {
+      "defaultKeySize": 4096,
+      "allowedKeySizes": [
+        2048,
+        3072,
+        4096
+      ]
+    },
+    "ec": {
+      "defaultCurve": "secp384r1",
+      "allowedCurves": [
+        "secp256r1",
+        "secp384r1"
+      ]
+    },
+    "defaultSignatureAlgorithmCode": null
+  },
+  "validity": {
+    "defaultDays": 3650,
+    "maximumDays": null
+  },
+  "subject": {
+    "mode": "Normal",
+    "defaults": [
+      {
+        "oid": "2.5.4.3",
+        "displayName": "CN (2.5.4.3)",
+        "values": [
+          "PkiFuzzer Test Root CA"
+        ],
+        "multipleValueMode": "MultipleFieldInstances",
+        "encoding": "Default"
+      }
+    ],
+    "requiredFields": [
+      "CN"
+    ],
+    "optionalFields": [
+      "C",
+      "ST",
+      "L",
+      "O",
+      "OU"
+    ]
+  },
+  "extensions": [
+    {
+      "code": "basicConstraints",
+      "critical": true,
+      "required": false,
+      "options": {
+        "isCertificateAuthority": true,
+        "includePathLengthConstraint": true,
+        "pathLengthConstraint": 1
+      }
+    },
+    {
+      "code": "keyUsage",
+      "critical": true,
+      "required": false,
+      "options": {
+        "digitalSignature": false,
+        "keyEncipherment": false,
+        "keyCertSign": true,
+        "crlSign": true
+      }
+    },
+    {
+      "code": "subjectKeyIdentifier",
+      "critical": false,
+      "required": false,
+      "options": {
+        "source": "DerivedFromSubjectPublicKey"
+      }
+    },
+    {
+      "code": "authorityKeyIdentifier",
+      "critical": false,
+      "required": false,
+      "options": {
+        "source": "DerivedFromIssuerPublicKey"
+      }
+    }
+  ],
+  "ui": {
+    "allowUserOverrides": true,
+    "allowMalformedOptions": true,
+    "recommendedFor": [
+      "CA",
+      "RFC5280",
+      "Root"
+    ]
+  }
+}

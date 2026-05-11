@@ -1,0 +1,84 @@
+﻿@using PkiFuzzer.Core.Models
+@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.KeyGeneration
+@using PkiFuzzer.Core.Models.KeyTypes.MlDsa
+
+<MudItem xs="5">
+    <MudSelect T="string"
+               Label="ML-DSA Parameter Set"
+               Variant="Variant.Outlined"
+               Value="Spec.ParameterSet"
+               ValueChanged="OnParameterSetChanged">
+        @foreach (var parameterSet in KeyType.SupportedParameterSets)
+        {
+            <MudSelectItem Value="@parameterSet.Code">
+                @parameterSet.Code
+            </MudSelectItem>
+        }
+    </MudSelect>
+</MudItem>
+
+<MudItem xs="5">
+    <MudTextField T="string"
+                  Label="Signature Algorithm"
+                  Variant="Variant.Outlined"
+                  Value="@SelectedSignatureAlgorithmDisplayName"
+                  ReadOnly="true" />
+</MudItem>
+
+@code {
+    [Parameter]
+    public CertificateBuildRequest Model { get; set; } = default!;
+
+    [Parameter]
+    public MlDsaKeyType KeyType { get; set; } = default!;
+
+    [Parameter]
+    public MlDsaKeyGenSpec Spec { get; set; } = default!;
+
+    private string SelectedSignatureAlgorithmDisplayName =>
+        Model.CsrSignatureAlgorithm is null
+            ? "-"
+            : Model.CsrSignatureAlgorithm.DisplayName;
+
+    protected override void OnParametersSet()
+    {
+        EnsureValidParameterSet();
+        RefreshSupportedSignatureAlgorithm();
+    }
+
+    private void OnParameterSetChanged(string? parameterSetCode)
+    {
+        if (string.IsNullOrWhiteSpace(parameterSetCode))
+        {
+            return;
+        }
+
+        Spec.ParameterSet = parameterSetCode;
+        RefreshSupportedSignatureAlgorithm();
+    }
+
+    private void EnsureValidParameterSet()
+    {
+        if (KeyType.SupportedParameterSets.Count == 0)
+        {
+            return;
+        }
+
+        bool parameterSetIsValid = KeyType.SupportedParameterSets.Any(parameterSet =>
+            string.Equals(parameterSet.Code, Spec.ParameterSet, StringComparison.OrdinalIgnoreCase));
+
+        if (!parameterSetIsValid)
+        {
+            Spec.ParameterSet = KeyType.SupportedParameterSets[0].Code;
+        }
+    }
+
+    private void RefreshSupportedSignatureAlgorithm()
+    {
+        IReadOnlyList<SignatureAlgorithmOption> algorithms =
+            KeyType.GetSupportedSignatureAlgorithms(Spec);
+
+        Model.CsrSignatureAlgorithm = algorithms.FirstOrDefault();
+    }
+}

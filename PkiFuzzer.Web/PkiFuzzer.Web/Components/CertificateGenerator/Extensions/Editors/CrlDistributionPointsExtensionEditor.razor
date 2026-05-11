@@ -1,0 +1,274 @@
+﻿@using PkiFuzzer.Core.Constants.Certificates
+@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.Certificates.Extensions
+@using PkiFuzzer.Core.Utils
+
+<MudStack Spacing="2">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="3">
+            <MudSelect T="CrlDistributionPointNameMode"
+                       Label="Distribution point name"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Value="_nameMode"
+                       ValueChanged="OnNameModeChanged">
+                <MudSelectItem Value="CrlDistributionPointNameMode.FullName">
+                    fullName
+                </MudSelectItem>
+
+                <MudSelectItem Value="CrlDistributionPointNameMode.NameRelativeToCrlIssuer">
+                    nameRelativeToCRLIssuer
+                </MudSelectItem>
+
+                <MudSelectItem Value="CrlDistributionPointNameMode.Omitted">
+                    omitted
+                </MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        @if (_nameMode == CrlDistributionPointNameMode.FullName)
+        {
+            <MudItem xs="12" md="3">
+                <MudSelect T="GeneralNameKind"
+                           Label="Full name type"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Value="_fullNameKind"
+                           ValueChanged="OnFullNameKindChanged">
+                    <MudSelectItem Value="GeneralNameKind.UniformResourceIdentifier">URI</MudSelectItem>
+                    <MudSelectItem Value="GeneralNameKind.DnsName">DNS name</MudSelectItem>
+                    <MudSelectItem Value="GeneralNameKind.Rfc822Name">Email</MudSelectItem>
+                    <MudSelectItem Value="GeneralNameKind.DirectoryName">Directory name</MudSelectItem>
+                    <MudSelectItem Value="GeneralNameKind.IPAddress">IP address</MudSelectItem>
+                    <MudSelectItem Value="GeneralNameKind.RegisteredID">Registered ID</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" md="4">
+                <MudTextField T="string"
+                              Label="@FullNameValueLabel"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              Value="_fullNameValue"
+                              ValueChanged="OnFullNameValueChanged"
+                              Placeholder="@FullNameValuePlaceholder" />
+            </MudItem>
+        }
+
+        @if (_nameMode == CrlDistributionPointNameMode.NameRelativeToCrlIssuer)
+        {
+            <MudItem xs="12" md="2">
+                <MudAutocomplete T="SubjectFieldOption"
+                                 Label="RDN field"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 SearchFunc="SearchSubjectFieldsAsync"
+                                 ToStringFunc="FormatSubjectField"
+                                 Value="_relativeNameField"
+                                 ValueChanged="OnRelativeNameFieldChanged"
+                                 Text="@_relativeNameFieldText"
+                                 TextChanged="OnRelativeNameFieldTextChanged"
+                                 CoerceText="false"
+                                 ResetValueOnEmptyText="false"
+                                 Clearable="true"
+                                 Immediate="true"
+                                 MaxItems="@null"
+                                 Placeholder="CN, OU, 2.5.4.3..." />
+            </MudItem>
+
+            <MudItem xs="12" md="3">
+                <MudTextField T="string"
+                              Label="RDN value"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              Value="_relativeNameValue"
+                              ValueChanged="OnRelativeNameValueChanged"
+                              Placeholder="dp1" />
+            </MudItem>
+
+            <MudItem xs="12" md="2">
+                <MudSelect T="SubjectFieldEncoding"
+                           Label="Encoding"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Value="_relativeNameEncoding"
+                           ValueChanged="OnRelativeNameEncodingChanged">
+                    <MudSelectItem Value="SubjectFieldEncoding.Default">Default</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.Utf8String">UTF8String</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.PrintableString">PrintableString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.Ia5String">IA5String</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.BmpString">BMPString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.TeletexString">TeletexString</MudSelectItem>
+                    <MudSelectItem Value="SubjectFieldEncoding.UniversalString">UniversalString</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+        }
+
+        <MudItem xs="12" md="2" Class="d-flex align-center">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Style="height:40px;"
+                       Disabled="@AddDistributionPointDisabled"
+                       OnClick="AddDistributionPoint">
+                Add DP
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Advanced options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Allow empty fullName for negative testing"
+                             Dense="true"
+                             Value="Model.AllowEmptyFullName"
+                             ValueChanged="value => Model.AllowEmptyFullName = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty relative name value for negative testing"
+                             Dense="true"
+                             Value="Model.AllowEmptyRelativeNameValue"
+                             ValueChanged="value => Model.AllowEmptyRelativeNameValue = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow distribution point without name"
+                             Dense="true"
+                             Value="Model.AllowDistributionPointWithoutName"
+                             ValueChanged="value => Model.AllowDistributionPointWithoutName = value" />
+            </MudStack>
+        </MudExpansionPanel>
+
+        <MudExpansionPanel Text="Reasons">
+            <MudGrid Spacing="1" Class="pa-2">
+                @foreach (CrlReasonFlag reason in Enum.GetValues<CrlReasonFlag>())
+                {
+                    <MudItem xs="12" md="4">
+                        <MudCheckBox T="bool"
+                                     Dense="true"
+                                     Label="@GetReasonLabel(reason)"
+                                     Value="@_selectedReasons.Contains(reason)"
+                                     ValueChanged="value => OnReasonChanged(reason, value)" />
+                    </MudItem>
+                }
+            </MudGrid>
+        </MudExpansionPanel>
+
+        <MudExpansionPanel Text="CRL issuer">
+            <MudGrid Spacing="2" Class="pa-2">
+                <MudItem xs="12" md="3">
+                    <MudSelect T="GeneralNameKind"
+                               Label="CRL issuer name type"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Value="_crlIssuerKind"
+                               ValueChanged="OnCrlIssuerKindChanged">
+                        <MudSelectItem Value="GeneralNameKind.DirectoryName">Directory name</MudSelectItem>
+                        <MudSelectItem Value="GeneralNameKind.UniformResourceIdentifier">URI</MudSelectItem>
+                        <MudSelectItem Value="GeneralNameKind.DnsName">DNS name</MudSelectItem>
+                        <MudSelectItem Value="GeneralNameKind.Rfc822Name">Email</MudSelectItem>
+                        <MudSelectItem Value="GeneralNameKind.IPAddress">IP address</MudSelectItem>
+                        <MudSelectItem Value="GeneralNameKind.RegisteredID">Registered ID</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12" md="7">
+                    <MudTextField T="string"
+                                  Label="CRL issuer value"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Immediate="true"
+                                  Value="_crlIssuerValue"
+                                  ValueChanged="OnCrlIssuerValueChanged"
+                                  Placeholder="@CrlIssuerValuePlaceholder" />
+                </MudItem>
+
+                <MudItem xs="12" md="2" Class="d-flex align-center">
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               FullWidth="true"
+                               Style="height:40px;"
+                               Disabled="@string.IsNullOrWhiteSpace(_crlIssuerValue)"
+                               OnClick="AddCrlIssuerName">
+                        Add issuer
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+
+            @if (_crlIssuerNames.Count > 0)
+            {
+                <MudTable Items="_crlIssuerNames"
+                          Dense="true"
+                          Hover="true"
+                          Class="mt-2">
+                    <HeaderContent>
+                        <MudTh>Type</MudTh>
+                        <MudTh>Value</MudTh>
+                        <MudTh Style="width:55px;"></MudTh>
+                    </HeaderContent>
+
+                    <RowTemplate>
+                        <MudTd>@context.Kind</MudTd>
+                        <MudTd>@context.Value</MudTd>
+                        <MudTd>
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           OnClick="() => RemoveCrlIssuerName(context)" />
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+
+    @if (Model.DistributionPoints.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            No CRL distribution point is selected. This generates an empty CRLDistributionPoints sequence.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="Model.DistributionPoints"
+                  Dense="true"
+                  Hover="true"
+                  Class="mt-2">
+            <HeaderContent>
+                <MudTh>Name mode</MudTh>
+                <MudTh>Name</MudTh>
+                <MudTh>Reasons</MudTh>
+                <MudTh>CRL issuer</MudTh>
+                <MudTh Style="width:55px;"></MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>@context.NameMode</MudTd>
+                <MudTd>@GetDistributionPointNameSummary(context)</MudTd>
+                <MudTd>@GetReasonsSummary(context)</MudTd>
+                <MudTd>@GetCrlIssuerSummary(context)</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="() => RemoveDistributionPoint(context)" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudStack>
+
+@code {
+    
+}

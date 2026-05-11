@@ -1,0 +1,232 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudAlert Severity="Severity.Info"
+              Dense="true"
+              Variant="Variant.Outlined">
+        SCT List embeds TLS-encoded SignedCertificateTimestamp values in extension 1.3.6.1.4.1.11129.2.4.2.
+        The generated SCTs use local fake CT log keys and are intended for structural, negative, and edge-case testing.
+    </MudAlert>
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="SCT List encoding options" Expanded="true">
+            <MudGrid Spacing="2" Class="pa-2">
+                <MudItem xs="12" md="4">
+                    <MudCheckBox T="bool" Label="Empty SCT list" Dense="true"
+                                 Value="Model.UseEmptySctList"
+                                 ValueChanged="value => Model.UseEmptySctList = value" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudCheckBox T="bool" Label="Random extension bytes" Dense="true"
+                                 Value="Model.UseRandomExtensionBytes"
+                                 ValueChanged="value => Model.UseRandomExtensionBytes = value" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudCheckBox T="bool" Label="Critical extension" Dense="true"
+                                 Value="Model.Critical"
+                                 ValueChanged="value => Model.Critical = value" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudCheckBox T="bool" Label="Malformed list length" Dense="true"
+                                 Value="Model.UseMalformedListLength"
+                                 ValueChanged="value => Model.UseMalformedListLength = value" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudCheckBox T="bool" Label="Malformed SCT item length" Dense="true"
+                                 Value="Model.UseMalformedSctLength"
+                                 ValueChanged="value => Model.UseMalformedSctLength = value" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudCheckBox T="bool" Label="Omit SCT item length prefixes" Dense="true"
+                                 Value="Model.OmitSctItemLengthPrefixes"
+                                 ValueChanged="value => Model.OmitSctItemLengthPrefixes = value" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudCheckBox T="bool" Label="Add trailing bytes" Dense="true"
+                                 Value="Model.AddTrailingBytes"
+                                 ValueChanged="value => Model.AddTrailingBytes = value" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudCheckBox T="bool" Label="Encode as ASN.1 SEQUENCE" Dense="true"
+                                 Value="Model.EncodeAsAsn1Sequence"
+                                 ValueChanged="value => Model.EncodeAsAsn1Sequence = value" />
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudCheckBox T="bool" Label="Double-wrap OCTET STRING" Dense="true"
+                                 Value="Model.DoubleWrapOctetString"
+                                 ValueChanged="value => Model.DoubleWrapOctetString = value" />
+                </MudItem>
+            </MudGrid>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    <MudDivider Class="my-2" />
+
+    <MudText Typo="Typo.subtitle2">Add SCT</MudText>
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="3">
+            <MudTextField T="string" Label="Display name" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Value="_newDisplayName" ValueChanged="value => _newDisplayName = value" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudSelect T="SctLogKeyType" Label="Log key" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       Value="_newLogKeyType" ValueChanged="value => _newLogKeyType = value">
+                @foreach (SctLogKeyType value in Enum.GetValues<SctLogKeyType>())
+                {
+                    <MudSelectItem Value="value">@value</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudSelect T="SctTimestampMode" Label="Timestamp" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       Value="_newTimestampMode" ValueChanged="value => _newTimestampMode = value">
+                @foreach (SctTimestampMode value in Enum.GetValues<SctTimestampMode>())
+                {
+                    <MudSelectItem Value="value">@value</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="3" Class="d-flex justify-end">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Style="height:40px; min-width:120px;"
+                       OnClick="AddSct">
+                Add SCT
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    @if (Model.SignedCertificateTimestamps.Count == 0)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Variant="Variant.Outlined" Class="mt-2">
+            No SCT is configured. Enable "Empty SCT list" if this is intentional.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="Model.SignedCertificateTimestamps" Dense="true" Hover="true" Class="mt-2">
+            <HeaderContent>
+                <MudTh>Name</MudTh>
+                <MudTh>Log key</MudTh>
+                <MudTh>Timestamp</MudTh>
+                <MudTh>Signature</MudTh>
+                <MudTh Style="width:55px;"></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.DisplayName</MudTd>
+                <MudTd>@context.LogKeyType</MudTd>
+                <MudTd>@context.TimestampMode</MudTd>
+                <MudTd>@context.SignatureMode</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                                   OnClick="() => RemoveSct(context)" />
+                </MudTd>
+            </RowTemplate>
+            <ChildRowContent>
+                <MudTd ColSpan="5">
+                    <MudExpansionPanels MultiExpansion="true">
+                        <MudExpansionPanel Text="SCT details">
+                            <MudGrid Spacing="2" Class="pa-2">
+                                <MudItem xs="12" md="3" Class="d-flex align-center">
+                                    <MudSelect T="SctVersionMode" Label="Version" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                               Value="context.VersionMode" ValueChanged="value => context.VersionMode = value">
+                                        @foreach (SctVersionMode value in Enum.GetValues<SctVersionMode>())
+                                        {
+                                            <MudSelectItem Value="value">@value</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </MudItem>
+                                <MudItem xs="12" md="3" Class="d-flex align-center">
+                                    <MudSelect T="SctLogIdMode" Label="Log ID" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                               Value="context.LogIdMode" ValueChanged="value => context.LogIdMode = value">
+                                        @foreach (SctLogIdMode value in Enum.GetValues<SctLogIdMode>())
+                                        {
+                                            <MudSelectItem Value="value">@value</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </MudItem>
+                                <MudItem xs="12" md="3">
+                                    <MudSelect T="SctHashAlgorithmMode" Label="Hash algorithm" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                               Value="context.HashAlgorithmMode" ValueChanged="value => context.HashAlgorithmMode = value">
+                                        @foreach (SctHashAlgorithmMode value in Enum.GetValues<SctHashAlgorithmMode>())
+                                        {
+                                            <MudSelectItem Value="value">@value</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </MudItem>
+                                <MudItem xs="12" md="3">
+                                    <MudSelect T="SctSignatureAlgorithmMode" Label="Signature algorithm" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                               Value="context.SignatureAlgorithmMode" ValueChanged="value => context.SignatureAlgorithmMode = value">
+                                        @foreach (SctSignatureAlgorithmMode value in Enum.GetValues<SctSignatureAlgorithmMode>())
+                                        {
+                                            <MudSelectItem Value="value">@value</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </MudItem>
+                                <MudItem xs="12" md="3">
+                                    <MudSelect T="SctSignatureMode" Label="Signature mode" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                               Value="context.SignatureMode" ValueChanged="value => context.SignatureMode = value">
+                                        @foreach (SctSignatureMode value in Enum.GetValues<SctSignatureMode>())
+                                        {
+                                            <MudSelectItem Value="value">@value</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </MudItem>
+                                <MudItem xs="12" md="3" Class="d-flex align-center">
+                                    <MudCheckBox T="bool" Label="Include SCT extensions" Dense="true" Class="d-flex align-center"
+                                                 Value="context.IncludeExtensions" ValueChanged="value => context.IncludeExtensions = value" />
+                                </MudItem>
+                                <MudItem xs="12" md="3" Class="d-flex align-center">
+                                    <MudCheckBox T="bool" Label="Malformed extensions length" Dense="true"
+                                                 Value="context.UseMalformedExtensionsLength" ValueChanged="value => context.UseMalformedExtensionsLength = value" />
+                                </MudItem>
+                                <MudItem xs="12" md="3" Class="d-flex align-center">
+                                    <MudCheckBox T="bool" Label="Duplicate previous SCT" Dense="true" Class="d-flex align-center"
+                                                 Value="context.DuplicatePreviousSct" ValueChanged="value => context.DuplicatePreviousSct = value" />
+                                </MudItem>
+                                <MudItem xs="12" md="4">
+                                    <MudTextField T="string" Label="Extensions hex" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                  Value="context.ExtensionsHex" ValueChanged="value => context.ExtensionsHex = value ?? string.Empty" />
+                                </MudItem>
+                                <MudItem xs="12" md="4">
+                                    <MudDatePicker Label="Custom timestamp UTC date" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                   Date="context.CustomTimestampUtc" DateChanged="value => context.CustomTimestampUtc = value" />
+                                </MudItem>
+                                <MudItem xs="12" md="4">
+                                    <MudNumericField T="ulong?" Label="Raw timestamp milliseconds" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                     Value="context.RawTimestampMilliseconds" ValueChanged="value => context.RawTimestampMilliseconds = value" />
+                                </MudItem>
+                            </MudGrid>
+                        </MudExpansionPanel>
+                    </MudExpansionPanels>
+                </MudTd>
+            </ChildRowContent>
+        </MudTable>
+    }
+</MudStack>
+
+@code {
+    [Parameter]
+    public SignedCertificateTimestampListExtensionOptions Model { get; set; } = default!;
+
+    private string _newDisplayName = "Fake CT log";
+    private SctLogKeyType _newLogKeyType = SctLogKeyType.EcdsaP256;
+    private SctTimestampMode _newTimestampMode = SctTimestampMode.CurrentTime;
+
+    private void AddSct()
+    {
+        Model.SignedCertificateTimestamps.Add(new SignedCertificateTimestampOptions
+        {
+            DisplayName = string.IsNullOrWhiteSpace(_newDisplayName) ? "Fake CT log" : _newDisplayName.Trim(),
+            LogKeyType = _newLogKeyType,
+            TimestampMode = _newTimestampMode,
+            HashAlgorithmMode = SctHashAlgorithmMode.Sha256,
+            SignatureAlgorithmMode = SctSignatureAlgorithmMode.MatchLogKey,
+            SignatureMode = SctSignatureMode.Valid
+        });
+    }
+
+    private void RemoveSct(SignedCertificateTimestampOptions entry)
+    {
+        Model.SignedCertificateTimestamps.Remove(entry);
+    }
+}

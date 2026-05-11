@@ -1,0 +1,94 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+@using PkiFuzzer.Web.Components.CertificateGenerator.Extensions.Editors
+
+@if (Extension is BasicConstraintsExtensionOptions basicConstraints)
+{
+    <BasicConstraintsExtensionEditor Model="basicConstraints" />
+}
+else if (Extension is KeyUsageExtensionOptions keyUsage)
+{
+    <KeyUsageExtensionEditor Model="keyUsage" />
+}
+else if (Extension is ExtendedKeyUsageExtensionOptions extendedKeyUsage)
+{
+    <ExtendedKeyUsageExtensionEditor Model="extendedKeyUsage" />
+}
+else if (Extension is SubjectAlternativeNameExtensionOptions subjectAlternativeName)
+{
+    <GeneralNamesExtensionEditor Model="subjectAlternativeName" />
+}
+else if (Extension is SubjectKeyIdentifierExtensionOptions subjectKeyIdentifier)
+{
+    <SubjectKeyIdentifierExtensionEditor Model="subjectKeyIdentifier" />
+}
+else if (Extension is AuthorityKeyIdentifierExtensionOptions authorityKeyIdentifier)
+{
+    <AuthorityKeyIdentifierExtensionEditor Model="authorityKeyIdentifier" />
+}
+else if (Extension is CrlDistributionPointsExtensionOptions crlDistributionPoints)
+{
+    <CrlDistributionPointsExtensionEditor Model="crlDistributionPoints" />
+}
+else if (Extension is AuthorityInformationAccessExtensionOptions authorityInformationAccess)
+{
+    <AuthorityInformationAccessExtensionEditor Model="authorityInformationAccess" />
+}
+else if (Extension is CertificatePoliciesExtensionOptions certificatePolicies)
+{
+    <CertificatePoliciesExtensionEditor Model="certificatePolicies" />
+}
+else if (Extension is NameConstraintsExtensionOptions nameConstraints)
+{
+    <NameConstraintsExtensionEditor Model="nameConstraints" />
+}
+else if (Extension is PolicyMappingsExtensionOptions policyMappings)
+{
+    <PolicyMappingsExtensionEditor Model="policyMappings" />
+}
+else if (Extension is PolicyConstraintsExtensionOptions policyConstraints)
+{
+    <PolicyConstraintsExtensionEditor Model="policyConstraints" />
+}
+else if (Extension is InhibitAnyPolicyExtensionOptions inhibitAnyPolicy)
+{
+    <InhibitAnyPolicyExtensionEditor Model="inhibitAnyPolicy" />
+}
+else if (Extension is SubjectDirectoryAttributesExtensionOptions subjectDirectoryAttributes)
+{
+    <SubjectDirectoryAttributesExtensionEditor Model="subjectDirectoryAttributes" />
+}
+else if (Extension is PrivateKeyUsagePeriodExtensionOptions privateKeyUsagePeriod)
+{
+    <PrivateKeyUsagePeriodExtensionEditor Model="privateKeyUsagePeriod" />
+}
+else if (Extension is IssuerAlternativeNameExtensionOptions issuerAlternativeName)
+{
+    <GeneralNamesExtensionEditor Model="issuerAlternativeName" />
+}
+else if (Extension is CtPrecertificatePoisonExtensionOptions ctPrecertificatePoison)
+{
+    <CtPrecertificatePoisonExtensionEditor Model="ctPrecertificatePoison" />
+}
+else if (Extension is SignedCertificateTimestampListExtensionOptions signedCertificateTimestampList)
+{
+    <SignedCertificateTimestampListExtensionEditor Model="signedCertificateTimestampList" />
+}
+else if (Extension is CabfOrganizationIdentifierExtensionOptions cabfOrganizationIdentifier)
+{
+    <CabfOrganizationIdentifierExtensionEditor Model="cabfOrganizationIdentifier" />
+}
+else if (Extension is CustomExtensionOptions customExtension)
+{
+    <CustomExtensionEditor Model="customExtension" />
+}
+else
+{
+    <MudAlert Severity="Severity.Warning" Dense="true">
+        No editor is available for this extension.
+    </MudAlert>
+}
+
+@code {
+    [Parameter]
+    public CertificateExtensionOptionsBase Extension { get; set; } = default!;
+}

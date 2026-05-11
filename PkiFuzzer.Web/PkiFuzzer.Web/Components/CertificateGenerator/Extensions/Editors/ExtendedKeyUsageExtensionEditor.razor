@@ -1,0 +1,290 @@
+﻿@using System.Text.RegularExpressions
+@using PkiFuzzer.Core.Constants.Certificates
+@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudGrid Spacing="2">
+        <MudItem xs="12">
+            <MudStack Row="true"
+                      Spacing="3"
+                      AlignItems="AlignItems.Center"
+                      Class="flex-wrap">
+                <MudCheckBox T="bool"
+                             Label="Extended usages"
+                             Dense="true"
+                             Value="_includeExtendedUsages"
+                             ValueChanged="OnIncludeExtendedUsagesChanged" />
+
+                <MudCheckBox T="bool"
+                             Label="Deprecated usages"
+                             Dense="true"
+                             Value="_includeDeprecatedUsages"
+                             ValueChanged="OnIncludeDeprecatedUsagesChanged" />
+
+                <MudCheckBox T="bool"
+                             Label="Vendor-specific usages"
+                             Dense="true"
+                             Value="_includeVendorSpecificUsages"
+                             ValueChanged="OnIncludeVendorSpecificUsagesChanged" />
+            </MudStack>
+        </MudItem>
+
+        <MudItem xs="12" md="10">
+            <MudAutocomplete T="ExtendedKeyUsageCatalogItem"
+                             Label="Extended key usage or custom OID"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             SearchFunc="SearchUsagesAsync"
+                             ToStringFunc="FormatUsage"
+                             Value="_selectedUsage"
+                             ValueChanged="OnSelectedUsageChanged"
+                             Text="@_usageSearchText"
+                             TextChanged="OnUsageSearchTextChanged"
+                             CoerceText="false"
+                             ResetValueOnEmptyText="false"
+                             Clearable="true"
+                             Immediate="true"
+                             MaxItems="@null"
+                             Placeholder="Search serverAuth, clientAuth, OCSP signing or enter custom OID" />
+        </MudItem>
+
+        <MudItem xs="12" md="2" Class="d-flex align-center">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Style="height:40px;"
+                       Disabled="@AddUsageDisabled"
+                       OnClick="AddUsage">
+                Add
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+
+    @if (Model.Usages.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            No EKU purpose is selected. This will generate an empty ExtendedKeyUsage sequence.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="Model.Usages"
+                  Dense="true"
+                  Hover="true"
+                  Class="mt-2">
+            <HeaderContent>
+                <MudTh>Usage</MudTh>
+                <MudTh>OID</MudTh>
+                <MudTh>Type</MudTh>
+                <MudTh Style="width:55px;"></MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd DataLabel="Usage">
+                    @context.DisplayName
+                </MudTd>
+
+                <MudTd DataLabel="OID">
+                    @context.Oid
+                </MudTd>
+
+                <MudTd DataLabel="Type">
+                    @(context.IsCustom ? "Custom" : "Known")
+                </MudTd>
+
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="() => RemoveUsage(context)" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudStack>
+
+@code {
+    [Parameter]
+    public ExtendedKeyUsageExtensionOptions Model { get; set; } = default!;
+
+    private ExtendedKeyUsageCatalogItem? _selectedUsage;
+    private string? _usageSearchText;
+    private string? _error;
+
+    private bool _includeExtendedUsages;
+    private bool _includeDeprecatedUsages;
+    private bool _includeVendorSpecificUsages;
+
+    private bool AddUsageDisabled =>
+        _selectedUsage is null &&
+        string.IsNullOrWhiteSpace(_usageSearchText);
+
+    private Task<IEnumerable<ExtendedKeyUsageCatalogItem>> SearchUsagesAsync(
+        string value,
+        CancellationToken cancellationToken)
+    {
+        IEnumerable<ExtendedKeyUsageCatalogItem> result = GetAvailableCatalogItems();
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            string searchValue = value.Trim();
+
+            result = result.Where(item =>
+                item.DisplayName.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                item.Oid.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                item.Code.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                item.Category.ToString().Contains(searchValue, StringComparison.OrdinalIgnoreCase));
+
+            if (LooksLikeOid(searchValue) &&
+                !ExtendedKeyUsageCatalog.AllUsages.Any(item =>
+                    string.Equals(item.Oid, searchValue, StringComparison.Ordinal)) &&
+                !Model.Usages.Any(item =>
+                    string.Equals(item.Oid, searchValue, StringComparison.Ordinal)))
+            {
+                result = result.Prepend(ExtendedKeyUsageCatalog.CreateCustom(searchValue));
+            }
+        }
+
+        return Task.FromResult(result);
+    }
+
+    private IEnumerable<ExtendedKeyUsageCatalogItem> GetAvailableCatalogItems()
+    {
+        return ExtendedKeyUsageCatalog.GetAvailable(
+            includeExtendedUsages: _includeExtendedUsages,
+            includeDeprecatedUsages: _includeDeprecatedUsages,
+            includeVendorSpecificUsages: _includeVendorSpecificUsages);
+    }
+
+    private static string FormatUsage(ExtendedKeyUsageCatalogItem? item)
+    {
+        if (item is null)
+        {
+            return string.Empty;
+        }
+
+        string label = $"{item.Category} / {item.DisplayName} ({item.Oid})";
+
+        if (item.IsDeprecated)
+        {
+            label += " [Deprecated]";
+        }
+
+        if (item.IsCustom)
+        {
+            label += " [Custom]";
+        }
+
+        return label;
+    }
+
+    private void OnSelectedUsageChanged(ExtendedKeyUsageCatalogItem? item)
+    {
+        _selectedUsage = item;
+        _error = null;
+    }
+
+    private void OnUsageSearchTextChanged(string? value)
+    {
+        _usageSearchText = value;
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            _selectedUsage = null;
+            return;
+        }
+
+        if (_selectedUsage is not null &&
+            !string.Equals(_selectedUsage.Oid, value.Trim(), StringComparison.Ordinal) &&
+            !string.Equals(FormatUsage(_selectedUsage), value.Trim(), StringComparison.Ordinal))
+        {
+            _selectedUsage = null;
+        }
+    }
+
+    private void AddUsage()
+    {
+        _error = null;
+
+        ExtendedKeyUsageEntry usage;
+
+        string? typedValue = _usageSearchText?.Trim();
+
+        if (_selectedUsage is not null)
+        {
+            usage = ExtendedKeyUsageEntry.FromCatalogItem(_selectedUsage);
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(typedValue))
+            {
+                return;
+            }
+
+            if (!LooksLikeOid(typedValue))
+            {
+                _error = "Enter a valid dotted OID or select a known EKU.";
+                return;
+            }
+
+            usage = ExtendedKeyUsageEntry.FromCustomOid(typedValue);
+        }
+
+        if (Model.Usages.Any(existing =>
+                string.Equals(existing.Oid, usage.Oid, StringComparison.Ordinal)))
+        {
+            _error = $"EKU '{usage.Oid}' is already added.";
+            return;
+        }
+
+        Model.Usages.Add(usage);
+
+        _selectedUsage = null;
+        _usageSearchText = string.Empty;
+    }
+
+    private void RemoveUsage(ExtendedKeyUsageEntry usage)
+    {
+        Model.Usages.Remove(usage);
+    }
+
+    private void OnIncludeExtendedUsagesChanged(bool value)
+    {
+        _includeExtendedUsages = value;
+        ClearSelection();
+    }
+
+    private void OnIncludeDeprecatedUsagesChanged(bool value)
+    {
+        _includeDeprecatedUsages = value;
+        ClearSelection();
+    }
+
+    private void OnIncludeVendorSpecificUsagesChanged(bool value)
+    {
+        _includeVendorSpecificUsages = value;
+        ClearSelection();
+    }
+
+    private void ClearSelection()
+    {
+        _selectedUsage = null;
+        _usageSearchText = string.Empty;
+        _error = null;
+    }
+
+    private static bool LooksLikeOid(string value)
+    {
+        return Regex.IsMatch(value, @"^\d+(\.\d+)+$");
+    }
+}

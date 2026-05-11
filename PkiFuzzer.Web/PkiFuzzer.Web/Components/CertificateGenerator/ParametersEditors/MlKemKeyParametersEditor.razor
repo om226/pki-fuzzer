@@ -1,0 +1,78 @@
+﻿@using PkiFuzzer.Core.Models
+@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.KeyGeneration
+@using PkiFuzzer.Core.Models.KeyTypes.MlKem
+
+<MudItem xs="5">
+    <MudSelect T="string"
+               Label="ML-KEM Parameter Set"
+               Variant="Variant.Outlined"
+               Value="Spec.ParameterSet"
+               ValueChanged="OnParameterSetChanged">
+        @foreach (var parameterSet in KeyType.SupportedParameterSets)
+        {
+            <MudSelectItem Value="@parameterSet.Code">
+                @parameterSet.Code
+            </MudSelectItem>
+        }
+    </MudSelect>
+</MudItem>
+
+<MudItem xs="7" Style="display:flex; align-items:center;">
+    <MudAlert Severity="Severity.Info"
+              Variant="Variant.Outlined"
+              Dense="true">
+        ML-KEM is a key encapsulation mechanism. Only a key pair and an issuer-signed certificate can be generated.
+        CSR-only and self-signed certificate modes are not available for this key type.
+    </MudAlert>
+</MudItem>
+
+@code {
+    [Parameter]
+    public CertificateBuildRequest Model { get; set; } = default!;
+
+    [Parameter]
+    public MlKemKeyType KeyType { get; set; } = default!;
+
+    [Parameter]
+    public MlKemKeyGenSpec Spec { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        EnsureValidParameterSet();
+
+        Model.CsrSignatureAlgorithm = null;
+
+        if (Model.OutputMode is CertificateOutputMode.CsrOnly or CertificateOutputMode.SelfSignedCertificate)
+        {
+            Model.OutputMode = CertificateOutputMode.CaSignedCertificate;
+        }
+    }
+
+    private void OnParameterSetChanged(string? parameterSetCode)
+    {
+        if (string.IsNullOrWhiteSpace(parameterSetCode))
+        {
+            return;
+        }
+
+        Spec.ParameterSet = parameterSetCode;
+        Model.CsrSignatureAlgorithm = null;
+    }
+
+    private void EnsureValidParameterSet()
+    {
+        if (KeyType.SupportedParameterSets.Count == 0)
+        {
+            return;
+        }
+
+        bool parameterSetIsValid = KeyType.SupportedParameterSets.Any(parameterSet =>
+            string.Equals(parameterSet.Code, Spec.ParameterSet, StringComparison.OrdinalIgnoreCase));
+
+        if (!parameterSetIsValid)
+        {
+            Spec.ParameterSet = KeyType.SupportedParameterSets[0].Code;
+        }
+    }
+}

@@ -1,0 +1,85 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudAlert Severity="Severity.Info"
+              Dense="true"
+              Variant="Variant.Outlined">
+        Inhibit Any Policy controls how many additional certificates may appear in the certification path
+        before anyPolicy is no longer accepted.
+    </MudAlert>
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="4">
+            <MudNumericField T="int"
+                             Label="skipCerts"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Min="@MinimumSkipCerts"
+                             Immediate="true"
+                             Value="Model.SkipCerts"
+                             ValueChanged="OnSkipCertsChanged" />
+        </MudItem>
+    </MudGrid>
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Allow negative skipCerts for negative testing"
+                             Dense="true"
+                             Value="Model.AllowNegativeSkipCerts"
+                             ValueChanged="OnAllowNegativeSkipCertsChanged" />
+
+                <MudCheckBox T="bool"
+                             Label="Encode skipCerts as UTF8String for malformed ASN.1 testing"
+                             Dense="true"
+                             Value="Model.EncodeSkipCertsAsUtf8String"
+                             ValueChanged="value => Model.EncodeSkipCertsAsUtf8String = value" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+</MudStack>
+
+@code {
+    [Parameter]
+    public InhibitAnyPolicyExtensionOptions Model { get; set; } = default!;
+
+    private string? _error;
+
+    private int MinimumSkipCerts =>
+        Model.AllowNegativeSkipCerts ? int.MinValue : 0;
+
+    private void OnSkipCertsChanged(int value)
+    {
+        _error = null;
+
+        if (value < 0 &&
+            !Model.AllowNegativeSkipCerts)
+        {
+            _error = "skipCerts cannot be negative unless negative testing is enabled.";
+            Model.SkipCerts = 0;
+            return;
+        }
+
+        Model.SkipCerts = value;
+    }
+
+    private void OnAllowNegativeSkipCertsChanged(bool value)
+    {
+        Model.AllowNegativeSkipCerts = value;
+        _error = null;
+
+        if (!value &&
+            Model.SkipCerts < 0)
+        {
+            Model.SkipCerts = 0;
+        }
+    }
+}

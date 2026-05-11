@@ -1,0 +1,67 @@
+﻿@using PkiFuzzer.Core.Models.KeyGeneration
+@using PkiFuzzer.Core.Models.KeyTypes
+@using PkiFuzzer.Core.Models.KeyTypes.Ec
+@using PkiFuzzer.Core.Models.KeyTypes.MlDsa
+@using PkiFuzzer.Core.Models.KeyTypes.MlKem
+@using PkiFuzzer.Core.Models.KeyTypes.Rsa
+@using PkiFuzzer.Core.Models.KeyTypes.SlhDsa
+@using PkiFuzzer.Web.Components.CertificateGenerator.ParametersEditors
+<MudCard Outlined="true" Class="mt-4">
+        <MudCardHeader Class="pa-1">
+            <CardHeaderContent>
+                <MudText Typo="Typo.body1">Key properties</MudText>
+            </CardHeaderContent>
+        </MudCardHeader>
+
+        <MudCardContent Class="m-1 pa-1">
+            <MudGrid Spacing="2" Justify="Justify.FlexStart">
+                <MudItem xs="2">
+                    <MudSelect T="KeyTypeBase"
+                               Label="Key Type"
+                               Variant="Variant.Outlined"
+                               Value="Model.KeyType"
+                               ValueChanged="OnKeyTypeChanged">
+                        @foreach (var key in _supportedKeyTypes)
+                        {
+                            <MudSelectItem Value="@key">@key.DisplayName</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                @if (Model.KeyType is RsaKeyType rsaKeyType && Model.KeyGenSpec is RsaKeyGenSpec rsaSpec)
+                {
+                    <RsaKeyParametersEditor Model="Model"
+                                            KeyType="rsaKeyType"
+                                            Spec="rsaSpec" />
+                }
+
+                @if (Model.KeyType is EcKeyType ecKeyType && Model.KeyGenSpec is EcKeyGenSpec ecSpec)
+                {
+                    <EcKeyParametersEditor Model="Model"
+                                           KeyType="ecKeyType"
+                                           Spec="ecSpec" />
+                }
+
+                @if (Model.KeyType is MlDsaKeyType mlDsaKeyType && Model.KeyGenSpec is MlDsaKeyGenSpec mlDsaSpec)
+                {
+                    <MlDsaKeyParametersEditor Model="Model"
+                                             KeyType="mlDsaKeyType"
+                                             Spec="mlDsaSpec" />
+                }
+
+                @if (Model.KeyType is SlhDsaKeyType slhDsaKeyType && Model.KeyGenSpec is SlhDsaKeyGenSpec slhDsaSpec)
+                {
+                    <SlhDsaKeyParametersEditor Model="Model"
+                                              KeyType="slhDsaKeyType"
+                                              Spec="slhDsaSpec" />
+                }
+
+                @if (Model.KeyType is MlKemKeyType mlKemKeyType && Model.KeyGenSpec is MlKemKeyGenSpec mlKemSpec)
+                {
+                    <MlKemKeyParametersEditor Model="Model"
+                                             KeyType="mlKemKeyType"
+                                             Spec="mlKemSpec" />
+                }
+            </MudGrid>
+        </MudCardContent>
+    </MudCard>

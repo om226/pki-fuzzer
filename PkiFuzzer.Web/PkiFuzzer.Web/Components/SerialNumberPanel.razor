@@ -1,0 +1,161 @@
+﻿@using PkiFuzzer.Core.Models.Certificates
+
+<MudExpansionPanels Class="mt-4" MultiExpansion="true">
+    <MudExpansionPanel>
+        <TitleContent>
+            <MudGrid>
+                <MudItem xs="12" md="8">
+                    <MudText Typo="Typo.body1">Serial number</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        @SerialSummary
+                    </MudText>
+                </MudItem>
+            </MudGrid>
+        </TitleContent>
+
+        <ChildContent>
+            <MudStack Spacing="2" Class="pa-3">
+                <MudRadioGroup T="CertificateSerialNumberMode"
+                               Value="Model.Mode"
+                               ValueChanged="OnModeChanged">
+                    <MudStack Row="true" Spacing="4" AlignItems="AlignItems.Center">
+                        <MudRadio Value="CertificateSerialNumberMode.Random"
+                                  Color="Color.Primary">
+                            Random
+                        </MudRadio>
+
+                        <MudRadio Value="CertificateSerialNumberMode.RandomWithLength"
+                                  Color="Color.Primary">
+                            Random with length
+                        </MudRadio>
+
+                        <MudRadio Value="CertificateSerialNumberMode.CustomHex"
+                                  Color="Color.Primary">
+                            Custom HEX
+                        </MudRadio>
+
+                        <MudRadio Value="CertificateSerialNumberMode.CustomDecimal"
+                                  Color="Color.Primary">
+                            Custom decimal
+                        </MudRadio>
+                    </MudStack>
+                </MudRadioGroup>
+
+                @if (Model.Mode == CertificateSerialNumberMode.RandomWithLength)
+                {
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" md="2">
+                            <MudNumericField T="int"
+                                             Label="Length bytes"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense"
+                                             Min="1"
+                                             Max="64"
+                                             Value="Model.RandomLengthBytes"
+                                             ValueChanged="OnRandomLengthBytesChanged" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="3" Class="d-flex align-center">
+                            <MudCheckBox T="bool"
+                                         Label="Allow high bit set"
+                                         Dense="true"
+                                         Value="Model.AllowHighBitSet"
+                                         ValueChanged="value => Model.AllowHighBitSet = value" />
+                        </MudItem>
+                    </MudGrid>
+                }
+
+                @if (Model.Mode == CertificateSerialNumberMode.CustomHex)
+                {
+                    <MudTextField T="string"
+                                  Label="Serial number HEX"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Lines="2"
+                                  Immediate="true"
+                                  Value="Model.CustomHexValue"
+                                  ValueChanged="OnCustomHexChanged"
+                                  Placeholder="Example: 01 23 45 67 89 AB CD EF" />
+
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Spaces, colons, dashes and commas are accepted as HEX separators.
+                    </MudText>
+                }
+
+                @if (Model.Mode == CertificateSerialNumberMode.CustomDecimal)
+                {
+                    <MudTextField T="string"
+                                  Label="Serial number decimal"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Immediate="true"
+                                  Value="Model.CustomDecimalValue"
+                                  ValueChanged="OnCustomDecimalChanged"
+                                  Placeholder="Example: 123456789" />
+                }
+            </MudStack>
+        </ChildContent>
+    </MudExpansionPanel>
+</MudExpansionPanels>
+
+@code {
+    [Parameter]
+    public CertificateSerialNumberOptions Model { get; set; } = default!;
+
+    private string SerialSummary => Model.Mode switch
+    {
+        CertificateSerialNumberMode.Random =>
+            "Random positive serial, 16 bytes",
+
+        CertificateSerialNumberMode.RandomWithLength =>
+            $"Random positive serial, {Model.RandomLengthBytes} byte(s)",
+
+        CertificateSerialNumberMode.CustomHex =>
+            string.IsNullOrWhiteSpace(Model.CustomHexValue)
+                ? "Custom HEX not set"
+                : "Custom HEX value",
+
+        CertificateSerialNumberMode.CustomDecimal =>
+            string.IsNullOrWhiteSpace(Model.CustomDecimalValue)
+                ? "Custom decimal not set"
+                : "Custom decimal value",
+
+        _ => "Serial number options"
+    };
+
+    private void OnModeChanged(CertificateSerialNumberMode mode)
+    {
+        Model.Mode = mode;
+
+        if (mode != CertificateSerialNumberMode.CustomHex)
+        {
+            Model.CustomHexValue = null;
+        }
+
+        if (mode != CertificateSerialNumberMode.CustomDecimal)
+        {
+            Model.CustomDecimalValue = null;
+        }
+
+        if (mode == CertificateSerialNumberMode.Random)
+        {
+            Model.RandomLengthBytes = 16;
+            Model.AllowHighBitSet = false;
+        }
+    }
+
+    private void OnRandomLengthBytesChanged(int value)
+    {
+        Model.RandomLengthBytes = value;
+    }
+
+    private void OnCustomHexChanged(string? value)
+    {
+        Model.CustomHexValue = value;
+    }
+
+    private void OnCustomDecimalChanged(string? value)
+    {
+        Model.CustomDecimalValue = value;
+    }
+}

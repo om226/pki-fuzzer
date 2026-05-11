@@ -1,0 +1,313 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudAlert Severity="Severity.Info"
+              Dense="true"
+              Variant="Variant.Outlined">
+        Private Key Usage Period defines the period during which the private key corresponding to the certificate public key is intended to be used.
+        It contains optional notBefore and notAfter GeneralizedTime values.
+    </MudAlert>
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-3">
+                <MudStack Spacing="2">
+                    <MudCheckBox T="bool"
+                                 Label="Include notBefore"
+                                 Dense="true"
+                                 Value="Model.IncludeNotBefore"
+                                 ValueChanged="OnIncludeNotBeforeChanged" />
+
+                    <MudStack Row="true"
+                              AlignItems="AlignItems.Center"
+                              Spacing="2">
+                        <MudDatePicker Label="notBefore date"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Date="Model.NotBefore"
+                                       DateChanged="OnNotBeforeDateChanged"
+                                       DateFormat="yyyy-MM-dd"
+                                       Editable="true"
+                                       Clearable="false"
+                                       Disabled="!Model.IncludeNotBefore"
+                                       Style="min-width: 170px;" />
+
+                        <MudTimePicker Label="time"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Time="NotBeforeTime"
+                                       TimeChanged="OnNotBeforeTimeChanged"
+                                       AmPm="false"
+                                       Clearable="false"
+                                       Disabled="!Model.IncludeNotBefore"
+                                       Style="min-width: 130px;" />
+
+                        <MudNumericField T="int"
+                                         Label="Sec"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         Value="NotBeforeSecond"
+                                         ValueChanged="OnNotBeforeSecondChanged"
+                                         Min="0"
+                                         Max="59"
+                                         Immediate="true"
+                                         HideSpinButtons="true"
+                                         Disabled="!Model.IncludeNotBefore"
+                                         Style="width: 80px;" />
+                    </MudStack>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-3">
+                <MudStack Spacing="2">
+                    <MudCheckBox T="bool"
+                                 Label="Include notAfter"
+                                 Dense="true"
+                                 Value="Model.IncludeNotAfter"
+                                 ValueChanged="OnIncludeNotAfterChanged" />
+
+                    <MudStack Row="true"
+                              AlignItems="AlignItems.Center"
+                              Spacing="2">
+                        <MudDatePicker Label="notAfter date"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Date="Model.NotAfter"
+                                       DateChanged="OnNotAfterDateChanged"
+                                       DateFormat="yyyy-MM-dd"
+                                       Editable="true"
+                                       Clearable="false"
+                                       Disabled="!Model.IncludeNotAfter"
+                                       Style="min-width: 170px;" />
+
+                        <MudTimePicker Label="time"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Time="NotAfterTime"
+                                       TimeChanged="OnNotAfterTimeChanged"
+                                       AmPm="false"
+                                       Clearable="false"
+                                       Disabled="!Model.IncludeNotAfter"
+                                       Style="min-width: 130px;" />
+
+                        <MudNumericField T="int"
+                                         Label="Sec"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         Value="NotAfterSecond"
+                                         ValueChanged="OnNotAfterSecondChanged"
+                                         Min="0"
+                                         Max="59"
+                                         Immediate="true"
+                                         HideSpinButtons="true"
+                                         Disabled="!Model.IncludeNotAfter"
+                                         Style="width: 80px;" />
+                    </MudStack>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Allow empty PrivateKeyUsagePeriod extension"
+                             Dense="true"
+                             Value="Model.AllowEmptyExtension"
+                             ValueChanged="value => Model.AllowEmptyExtension = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow notAfter before notBefore for negative testing"
+                             Dense="true"
+                             Value="Model.AllowNotAfterBeforeNotBefore"
+                             ValueChanged="value => Model.AllowNotAfterBeforeNotBefore = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Encode dates as UTCTime instead of GeneralizedTime for malformed ASN.1 testing"
+                             Dense="true"
+                             Value="Model.EncodeDatesAsUtcTimeForMalformedTesting"
+                             ValueChanged="value => Model.EncodeDatesAsUtcTimeForMalformedTesting = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Use explicit tagging instead of implicit tagging for malformed ASN.1 testing"
+                             Dense="true"
+                             Value="Model.UseExplicitTaggingForMalformedTesting"
+                             ValueChanged="value => Model.UseExplicitTaggingForMalformedTesting = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Swap notBefore/notAfter tag numbers for malformed ASN.1 testing"
+                             Dense="true"
+                             Value="Model.SwapTagNumbersForMalformedTesting"
+                             ValueChanged="value => Model.SwapTagNumbersForMalformedTesting = value" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    @if (!string.IsNullOrWhiteSpace(ValidationMessage))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @ValidationMessage
+        </MudText>
+    }
+
+    <MudText Typo="Typo.caption" Color="Color.Secondary">
+        DER content:
+        @Summary
+    </MudText>
+</MudStack>
+
+@code {
+    [Parameter]
+    public PrivateKeyUsagePeriodExtensionOptions Model { get; set; } = default!;
+
+    private TimeSpan? NotBeforeTime =>
+        new(
+            Model.NotBefore.Hour,
+            Model.NotBefore.Minute,
+            0);
+
+    private TimeSpan? NotAfterTime =>
+        new(
+            Model.NotAfter.Hour,
+            Model.NotAfter.Minute,
+            0);
+
+    private int NotBeforeSecond => Model.NotBefore.Second;
+
+    private int NotAfterSecond => Model.NotAfter.Second;
+
+    private string? ValidationMessage
+    {
+        get
+        {
+            if (!Model.IncludeNotBefore &&
+                !Model.IncludeNotAfter &&
+                !Model.AllowEmptyExtension)
+            {
+                return "At least one field must be included unless empty extension is explicitly allowed.";
+            }
+
+            if (Model.IncludeNotBefore &&
+                Model.IncludeNotAfter &&
+                Model.NotAfter < Model.NotBefore &&
+                !Model.AllowNotAfterBeforeNotBefore)
+            {
+                return "notAfter must be greater than or equal to notBefore.";
+            }
+
+            return null;
+        }
+    }
+
+    private string Summary
+    {
+        get
+        {
+            List<string> parts = [];
+
+            if (Model.IncludeNotBefore)
+            {
+                parts.Add($"notBefore={Model.NotBefore:yyyy-MM-dd HH:mm:ss} UTC");
+            }
+
+            if (Model.IncludeNotAfter)
+            {
+                parts.Add($"notAfter={Model.NotAfter:yyyy-MM-dd HH:mm:ss} UTC");
+            }
+
+            return parts.Count == 0
+                ? "empty SEQUENCE"
+                : string.Join(", ", parts);
+        }
+    }
+
+    private void OnIncludeNotBeforeChanged(bool value)
+    {
+        Model.IncludeNotBefore = value;
+    }
+
+    private void OnIncludeNotAfterChanged(bool value)
+    {
+        Model.IncludeNotAfter = value;
+    }
+
+    private void OnNotBeforeDateChanged(DateTime? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        TimeSpan currentTime = Model.NotBefore.TimeOfDay;
+        Model.NotBefore = value.Value.Date.Add(currentTime);
+    }
+
+    private void OnNotAfterDateChanged(DateTime? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        TimeSpan currentTime = Model.NotAfter.TimeOfDay;
+        Model.NotAfter = value.Value.Date.Add(currentTime);
+    }
+
+    private void OnNotBeforeTimeChanged(TimeSpan? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        Model.NotBefore = SetTime(
+            Model.NotBefore,
+            value.Value.Hours,
+            value.Value.Minutes,
+            Model.NotBefore.Second);
+    }
+
+    private void OnNotAfterTimeChanged(TimeSpan? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        Model.NotAfter = SetTime(
+            Model.NotAfter,
+            value.Value.Hours,
+            value.Value.Minutes,
+            Model.NotAfter.Second);
+    }
+
+    private void OnNotBeforeSecondChanged(int value)
+    {
+        Model.NotBefore = SetTime(
+            Model.NotBefore,
+            Model.NotBefore.Hour,
+            Model.NotBefore.Minute,
+            value);
+    }
+
+    private void OnNotAfterSecondChanged(int value)
+    {
+        Model.NotAfter = SetTime(
+            Model.NotAfter,
+            Model.NotAfter.Hour,
+            Model.NotAfter.Minute,
+            value);
+    }
+
+    private static DateTime SetTime(
+        DateTime dateTime,
+        int hour,
+        int minute,
+        int second)
+    {
+        return dateTime.Date.Add(new TimeSpan(hour, minute, second));
+    }
+}

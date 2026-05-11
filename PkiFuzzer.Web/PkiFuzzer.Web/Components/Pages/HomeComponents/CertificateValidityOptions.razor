@@ -1,0 +1,246 @@
+﻿@using PkiFuzzer.Core.Models.Certificates
+
+<MudCard Outlined="true" Class="mt-4">
+    <MudCardHeader Class="pa-2">
+        <CardHeaderContent>
+            <MudText Typo="Typo.body1">Validity period</MudText>
+        </CardHeaderContent>
+    </MudCardHeader>
+
+    <MudCardContent Class="pa-3">
+        <MudGrid Justify="Justify.Center"
+                 Spacing="2">
+
+            <MudItem xs="12" md="5">
+                <MudStack Row="true"
+                          AlignItems="AlignItems.Center"
+                          Spacing="2">
+                    <MudText Typo="Typo.body2"
+                             Style="min-width: 70px;">
+                        Start
+                    </MudText>
+
+                    <MudDatePicker Label="Date"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Date="Model.Validity.StartDate"
+                                   DateChanged="OnStartDateChanged"
+                                   DateFormat="yyyy-MM-dd"
+                                   Editable="true"
+                                   Clearable="false"
+                                   Style="min-width: 170px;" />
+
+                    <MudTimePicker Label="Time"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Time="StartTime"
+                                   TimeChanged="OnStartTimeChanged"
+                                   AmPm="false"
+                                   Clearable="false"
+                                   Style="min-width: 130px;" />
+
+                    <MudNumericField T="int"
+                                     Label="Sec"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Value="StartSecond"
+                                     ValueChanged="OnStartSecondChanged"
+                                     Min="0"
+                                     Max="59"
+                                     Immediate="true"
+                                     HideSpinButtons="true"
+                                     Style="width: 80px;" />
+                </MudStack>
+            </MudItem>
+
+            <MudItem xs="12" md="5">
+                <MudStack Row="true"
+                          AlignItems="AlignItems.Center"
+                          Spacing="2">
+                    <MudText Typo="Typo.body2"
+                             Style="min-width: 70px;">
+                        End
+                    </MudText>
+
+                    <MudDatePicker Label="Date"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Date="Model.Validity.EndDate"
+                                   DateChanged="OnEndDateChanged"
+                                   DateFormat="yyyy-MM-dd"
+                                   Editable="true"
+                                   Clearable="false"
+                                   MinDate="Model.Validity.StartDate.Date"
+                                   Style="min-width: 170px;" />
+
+                    <MudTimePicker Label="Time"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Time="EndTime"
+                                   TimeChanged="OnEndTimeChanged"
+                                   AmPm="false"
+                                   Clearable="false"
+                                   Style="min-width: 130px;" />
+
+                    <MudNumericField T="int"
+                                     Label="Sec"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Value="EndSecond"
+                                     ValueChanged="OnEndSecondChanged"
+                                     Min="0"
+                                     Max="59"
+                                     Immediate="true"
+                                     HideSpinButtons="true"
+                                     Style="width: 80px;" />
+                </MudStack>
+            </MudItem>
+
+            <MudItem xs="12" md="10" Class="d-flex justify-center mt-1">
+                @if (Model.Validity.EndDate <= Model.Validity.StartDate)
+                {
+                    <MudText Typo="Typo.caption"
+                             Color="Color.Error">
+                        End date must be after start date.
+                    </MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption"
+                             Color="Color.Primary">
+                        Validity:
+                        @ValidityDays day(s),
+                        @ValidityHours hour(s),
+                        @ValidityMinutes minute(s),
+                        @ValiditySeconds second(s)
+                    </MudText>
+                }
+            </MudItem>
+        </MudGrid>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    [Parameter]
+    public CertificateBuildRequest Model { get; set; } = default!;
+
+    private TimeSpan? StartTime =>
+        new(
+            Model.Validity.StartDate.Hour,
+            Model.Validity.StartDate.Minute,
+            0);
+
+    private TimeSpan? EndTime =>
+        new(
+            Model.Validity.EndDate.Hour,
+            Model.Validity.EndDate.Minute,
+            0);
+
+    private int StartSecond => Model.Validity.StartDate.Second;
+
+    private int EndSecond => Model.Validity.EndDate.Second;
+
+    private TimeSpan ValidityDuration =>
+        Model.Validity.EndDate > Model.Validity.StartDate
+            ? Model.Validity.EndDate - Model.Validity.StartDate
+            : TimeSpan.Zero;
+
+    private int ValidityDays => ValidityDuration.Days;
+
+    private int ValidityHours => ValidityDuration.Hours;
+
+    private int ValidityMinutes => ValidityDuration.Minutes;
+
+    private int ValiditySeconds => ValidityDuration.Seconds;
+
+    private void OnStartDateChanged(DateTime? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        TimeSpan currentTime = Model.Validity.StartDate.TimeOfDay;
+        Model.Validity.StartDate = value.Value.Date.Add(currentTime);
+
+        EnsureEndDateIsAfterStartDate();
+    }
+
+    private void OnEndDateChanged(DateTime? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        TimeSpan currentTime = Model.Validity.EndDate.TimeOfDay;
+        Model.Validity.EndDate = value.Value.Date.Add(currentTime);
+    }
+
+    private void OnStartTimeChanged(TimeSpan? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        Model.Validity.StartDate = SetTime(
+            Model.Validity.StartDate,
+            value.Value.Hours,
+            value.Value.Minutes,
+            Model.Validity.StartDate.Second);
+
+        EnsureEndDateIsAfterStartDate();
+    }
+
+    private void OnEndTimeChanged(TimeSpan? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        Model.Validity.EndDate = SetTime(
+            Model.Validity.EndDate,
+            value.Value.Hours,
+            value.Value.Minutes,
+            Model.Validity.EndDate.Second);
+    }
+
+    private void OnStartSecondChanged(int value)
+    {
+        Model.Validity.StartDate = SetTime(
+            Model.Validity.StartDate,
+            Model.Validity.StartDate.Hour,
+            Model.Validity.StartDate.Minute,
+            value);
+
+        EnsureEndDateIsAfterStartDate();
+    }
+
+    private void OnEndSecondChanged(int value)
+    {
+        Model.Validity.EndDate = SetTime(
+            Model.Validity.EndDate,
+            Model.Validity.EndDate.Hour,
+            Model.Validity.EndDate.Minute,
+            value);
+    }
+
+    private static DateTime SetTime(
+        DateTime dateTime,
+        int hour,
+        int minute,
+        int second)
+    {
+        return dateTime.Date.Add(new TimeSpan(hour, minute, second));
+    }
+
+    private void EnsureEndDateIsAfterStartDate()
+    {
+        if (Model.Validity.EndDate <= Model.Validity.StartDate)
+        {
+            Model.Validity.EndDate = Model.Validity.StartDate.AddYears(1);
+        }
+    }
+}

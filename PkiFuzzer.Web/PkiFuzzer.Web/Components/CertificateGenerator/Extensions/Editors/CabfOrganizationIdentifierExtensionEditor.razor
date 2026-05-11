@@ -1,0 +1,151 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudAlert Severity="Severity.Info"
+              Dense="true"
+              Variant="Variant.Outlined">
+        CA/B Forum Organization Identifier contains the legal entity registration reference used by EV certificates
+        when subject:organizationIdentifier is present.
+    </MudAlert>
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="4">
+            <MudTextField T="string"
+                          Label="Registration scheme identifier"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="Model.RegistrationSchemeIdentifier"
+                          ValueChanged="value => Model.RegistrationSchemeIdentifier = value ?? string.Empty"
+                          Placeholder="NTR" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField T="string"
+                          Label="Registration country"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="Model.RegistrationCountry"
+                          ValueChanged="value => Model.RegistrationCountry = value ?? string.Empty"
+                          Placeholder="RO" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField T="string"
+                          Label="Registration reference"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="Model.RegistrationReference"
+                          ValueChanged="value => Model.RegistrationReference = value ?? string.Empty"
+                          Placeholder="J40/1234/2024" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <MudCheckBox T="bool"
+                         Label="Include registration state or province"
+                         Dense="true"
+                         Value="Model.IncludeRegistrationStateOrProvince"
+                         ValueChanged="value => Model.IncludeRegistrationStateOrProvince = value" />
+        </MudItem>
+
+        @if (Model.IncludeRegistrationStateOrProvince)
+        {
+            <MudItem xs="12" md="6">
+                <MudTextField T="string"
+                              Label="Registration state or province"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Immediate="true"
+                              Value="Model.RegistrationStateOrProvince"
+                              ValueChanged="value => Model.RegistrationStateOrProvince = value"
+                              Placeholder="B" />
+            </MudItem>
+        }
+    </MudGrid>
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Negative testing options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Allow empty SEQUENCE"
+                             Dense="true"
+                             Value="Model.AllowEmptySequence"
+                             ValueChanged="value => Model.AllowEmptySequence = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow invalid registration scheme identifier length"
+                             Dense="true"
+                             Value="Model.AllowInvalidRegistrationSchemeIdentifierLength"
+                             ValueChanged="value => Model.AllowInvalidRegistrationSchemeIdentifierLength = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow invalid registration country length"
+                             Dense="true"
+                             Value="Model.AllowInvalidRegistrationCountryLength"
+                             ValueChanged="value => Model.AllowInvalidRegistrationCountryLength = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty registration reference"
+                             Dense="true"
+                             Value="Model.AllowEmptyRegistrationReference"
+                             ValueChanged="value => Model.AllowEmptyRegistrationReference = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Omit registrationReference"
+                             Dense="true"
+                             Value="Model.OmitRegistrationReference"
+                             ValueChanged="value => Model.OmitRegistrationReference = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Encode registrationSchemeIdentifier as UTF8String instead of PrintableString"
+                             Dense="true"
+                             Value="Model.EncodeSchemeIdentifierAsUtf8String"
+                             ValueChanged="value => Model.EncodeSchemeIdentifierAsUtf8String = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Encode registrationCountry as UTF8String instead of PrintableString"
+                             Dense="true"
+                             Value="Model.EncodeCountryAsUtf8String"
+                             ValueChanged="value => Model.EncodeCountryAsUtf8String = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Encode registrationStateOrProvince as UTF8String instead of PrintableString"
+                             Dense="true"
+                             Value="Model.EncodeStateOrProvinceAsUtf8String"
+                             ValueChanged="value => Model.EncodeStateOrProvinceAsUtf8String = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Encode registrationReference as PrintableString instead of UTF8String"
+                             Dense="true"
+                             Value="Model.EncodeRegistrationReferenceAsPrintableString"
+                             ValueChanged="value => Model.EncodeRegistrationReferenceAsPrintableString = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Use EXPLICIT tag for registrationStateOrProvince"
+                             Dense="true"
+                             Value="Model.UseExplicitTagForStateOrProvince"
+                             ValueChanged="value => Model.UseExplicitTagForStateOrProvince = value" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    <MudDivider Class="my-2" />
+
+    <MudText Typo="Typo.subtitle2">ASN.1 preview</MudText>
+
+    <MudText Typo="Typo.caption" Color="Color.Secondary">
+        SEQUENCE {
+        registrationSchemeIdentifier PrintableString,
+        registrationCountry PrintableString,
+        registrationStateOrProvince [0] IMPLICIT PrintableString OPTIONAL,
+        registrationReference UTF8String
+        }
+    </MudText>
+</MudStack>
+
+@code {
+    [Parameter]
+    public CabfOrganizationIdentifierExtensionOptions Model { get; set; } = default!;
+}

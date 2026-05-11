@@ -1,0 +1,426 @@
+﻿@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.Certificates.Extensions
+@using PkiFuzzer.Core.Utils
+
+<MudStack Spacing="2">
+    <MudAlert Severity="Severity.Info"
+              Dense="true"
+              Variant="Variant.Outlined">
+        Name Constraints are typically used on CA certificates to restrict names allowed in certificates issued below that CA.
+    </MudAlert>
+
+    <MudGrid Spacing="2" Class="d-flex align-content-center align-center">
+        <MudItem xs="12" md="2">
+            <MudSelect T="NameConstraintSubtreeKind"
+                       Label="Subtree list"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Value="_subtreeKind"
+                       ValueChanged="OnSubtreeKindChanged">
+                <MudSelectItem Value="NameConstraintSubtreeKind.Permitted">Permitted</MudSelectItem>
+                <MudSelectItem Value="NameConstraintSubtreeKind.Excluded">Excluded</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="2">
+            <MudSelect T="GeneralNameKind"
+                       Label="Name type"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Value="_generalNameKind"
+                       ValueChanged="OnGeneralNameKindChanged">
+                <MudSelectItem Value="GeneralNameKind.DnsName">DNS name</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.Rfc822Name">Email / RFC822 name</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.UniformResourceIdentifier">URI</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.IPAddress">IP address / subnet</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.DirectoryName">Directory name</MudSelectItem>
+                <MudSelectItem Value="GeneralNameKind.RegisteredID">Registered ID</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudTextField T="string"
+                          Label="@ValueLabel"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="_value"
+                          ValueChanged="OnValueChanged"
+                          Placeholder="@ValuePlaceholder" />
+        </MudItem>
+
+        <MudItem xs="6" md="1" Class="d-flex align-center align-center">
+            <MudCheckBox T="bool"
+                         Label="Min"
+                         Dense="true"
+                         Value="_includeMinimum"
+                         ValueChanged="OnIncludeMinimumChanged" />
+        </MudItem>
+
+        <MudItem xs="6" md="1">
+            <MudNumericField T="int"
+                             Label="Minimum"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Min="0"
+                             Disabled="@(!_includeMinimum)"
+                             Value="_minimum"
+                             ValueChanged="OnMinimumChanged" />
+        </MudItem>
+
+        <MudItem xs="6" md="1" Class="d-flex align-center align-center">
+            <MudCheckBox T="bool" Class="d-flex align-center"
+                         Label="Max"
+                         Dense="true"
+                         Value="_includeMaximum"
+                         ValueChanged="OnIncludeMaximumChanged" />
+        </MudItem>
+
+        <MudItem xs="6" md="1">
+            <MudNumericField T="int"
+                             Label="Maximum"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Min="0"
+                             Disabled="@(!_includeMaximum)"
+                             Value="_maximum"
+                             ValueChanged="OnMaximumChanged" />
+        </MudItem>
+
+        <MudItem xs="12" Class="d-flex justify-end">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Style="height:40px; min-width:140px;"
+                       Disabled="@AddSubtreeDisabled"
+                       OnClick="AddSubtree">
+                Add subtree
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    @if (UsesFixedEncoding)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            @FixedEncodingHelpText
+        </MudAlert>
+    }
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Allow empty NameConstraints extension"
+                             Dense="true"
+                             Value="Model.AllowEmptyExtension"
+                             ValueChanged="value => Model.AllowEmptyExtension = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty subtree value for negative testing"
+                             Dense="true"
+                             Value="Model.AllowEmptySubtreeValue"
+                             ValueChanged="value => Model.AllowEmptySubtreeValue = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow IP address without netmask for negative testing"
+                             Dense="true"
+                             Value="Model.AllowIpWithoutNetmask"
+                             ValueChanged="value => Model.AllowIpWithoutNetmask = value" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+
+    <MudDivider Class="my-2" />
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="6">
+            <MudText Typo="Typo.subtitle2">Permitted subtrees</MudText>
+
+            @if (Model.PermittedSubtrees.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info"
+                          Dense="true"
+                          Variant="Variant.Outlined"
+                          Class="mt-2">
+                    No permitted subtree is configured.
+                </MudAlert>
+            }
+            else
+            {
+                <MudTable Items="Model.PermittedSubtrees"
+                          Dense="true"
+                          Hover="true"
+                          Class="mt-2">
+                    <HeaderContent>
+                        <MudTh>Type</MudTh>
+                        <MudTh>Value</MudTh>
+                        <MudTh>Min</MudTh>
+                        <MudTh>Max</MudTh>
+                        <MudTh Style="width:55px;"></MudTh>
+                    </HeaderContent>
+
+                    <RowTemplate>
+                        <MudTd>@context.Kind</MudTd>
+                        <MudTd>@FormatValue(context.Value)</MudTd>
+                        <MudTd>@(context.IncludeMinimum ? context.Minimum.ToString() : "-")</MudTd>
+                        <MudTd>@(context.IncludeMaximum ? context.Maximum.ToString() : "-")</MudTd>
+                        <MudTd>
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           OnClick="() => RemovePermitted(context)" />
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudText Typo="Typo.subtitle2">Excluded subtrees</MudText>
+
+            @if (Model.ExcludedSubtrees.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info"
+                          Dense="true"
+                          Variant="Variant.Outlined"
+                          Class="mt-2">
+                    No excluded subtree is configured.
+                </MudAlert>
+            }
+            else
+            {
+                <MudTable Items="Model.ExcludedSubtrees"
+                          Dense="true"
+                          Hover="true"
+                          Class="mt-2">
+                    <HeaderContent>
+                        <MudTh>Type</MudTh>
+                        <MudTh>Value</MudTh>
+                        <MudTh>Min</MudTh>
+                        <MudTh>Max</MudTh>
+                        <MudTh Style="width:55px;"></MudTh>
+                    </HeaderContent>
+
+                    <RowTemplate>
+                        <MudTd>@context.Kind</MudTd>
+                        <MudTd>@FormatValue(context.Value)</MudTd>
+                        <MudTd>@(context.IncludeMinimum ? context.Minimum.ToString() : "-")</MudTd>
+                        <MudTd>@(context.IncludeMaximum ? context.Maximum.ToString() : "-")</MudTd>
+                        <MudTd>
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           OnClick="() => RemoveExcluded(context)" />
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudItem>
+    </MudGrid>
+</MudStack>
+
+@code {
+    [Parameter]
+    public NameConstraintsExtensionOptions Model { get; set; } = default!;
+
+    private NameConstraintSubtreeKind _subtreeKind =
+        NameConstraintSubtreeKind.Permitted;
+
+    private GeneralNameKind _generalNameKind =
+        GeneralNameKind.DnsName;
+
+    private string? _value;
+    private string? _error;
+
+    private bool _includeMinimum;
+    private bool _includeMaximum;
+    private int _minimum;
+    private int _maximum;
+
+    private bool AddSubtreeDisabled =>
+        !Model.AllowEmptySubtreeValue &&
+        string.IsNullOrWhiteSpace(_value);
+
+    private bool UsesFixedEncoding => _generalNameKind is
+        GeneralNameKind.Rfc822Name or
+        GeneralNameKind.DnsName or
+        GeneralNameKind.UniformResourceIdentifier or
+        GeneralNameKind.IPAddress or
+        GeneralNameKind.RegisteredID or
+        GeneralNameKind.DirectoryName;
+
+    private string FixedEncodingHelpText => _generalNameKind switch
+    {
+        GeneralNameKind.Rfc822Name => "rfc822Name is encoded as IA5String.",
+        GeneralNameKind.DnsName => "dNSName is encoded as IA5String.",
+        GeneralNameKind.UniformResourceIdentifier => "uniformResourceIdentifier is encoded as IA5String.",
+        GeneralNameKind.IPAddress => "iPAddress is encoded as OCTET STRING. For Name Constraints, address + netmask is normally expected.",
+        GeneralNameKind.RegisteredID => "registeredID is encoded as OBJECT IDENTIFIER.",
+        GeneralNameKind.DirectoryName => "directoryName is encoded as X.500 Name.",
+        _ => string.Empty
+    };
+
+    private string ValueLabel => _generalNameKind switch
+    {
+        GeneralNameKind.DnsName => "DNS subtree",
+        GeneralNameKind.Rfc822Name => "Email subtree",
+        GeneralNameKind.UniformResourceIdentifier => "URI subtree",
+        GeneralNameKind.IPAddress => "IP subnet",
+        GeneralNameKind.DirectoryName => "Directory name subtree",
+        GeneralNameKind.RegisteredID => "Registered OID",
+        _ => "Value"
+    };
+
+    private string ValuePlaceholder => _generalNameKind switch
+    {
+        GeneralNameKind.DnsName => ".example.test or example.test",
+        GeneralNameKind.Rfc822Name => "example.test or user@example.test",
+        GeneralNameKind.UniformResourceIdentifier => ".example.test or https://example.test",
+        GeneralNameKind.IPAddress => "192.0.2.0/24 or 2001:db8::/32",
+        GeneralNameKind.DirectoryName => "CN=Example CA,O=Example,C=RO",
+        GeneralNameKind.RegisteredID => "1.2.3.4.5",
+        _ => "Value"
+    };
+
+    private void OnSubtreeKindChanged(NameConstraintSubtreeKind value)
+    {
+        _subtreeKind = value;
+        _error = null;
+    }
+
+    private void OnGeneralNameKindChanged(GeneralNameKind value)
+    {
+        _generalNameKind = value;
+        _value = null;
+        _error = null;
+    }
+
+    private void OnValueChanged(string? value)
+    {
+        _value = value;
+        _error = null;
+    }
+
+    private void OnIncludeMinimumChanged(bool value)
+    {
+        _includeMinimum = value;
+        _error = null;
+    }
+
+    private void OnIncludeMaximumChanged(bool value)
+    {
+        _includeMaximum = value;
+        _error = null;
+    }
+
+    private void OnMinimumChanged(int value)
+    {
+        _minimum = value;
+        _error = null;
+    }
+
+    private void OnMaximumChanged(int value)
+    {
+        _maximum = value;
+        _error = null;
+    }
+
+    private void AddSubtree()
+    {
+        _error = null;
+
+        string value = _value?.Trim() ?? string.Empty;
+
+        if (!Model.AllowEmptySubtreeValue &&
+            string.IsNullOrWhiteSpace(value))
+        {
+            _error = "Subtree value is required.";
+            return;
+        }
+
+        if (_generalNameKind == GeneralNameKind.RegisteredID &&
+            !string.IsNullOrWhiteSpace(value) &&
+            !ObjectIdentifierUtils.IsValidOid(value))
+        {
+            _error = "Registered ID must be a valid object identifier.";
+            return;
+        }
+
+        if (_generalNameKind == GeneralNameKind.IPAddress &&
+            !Model.AllowIpWithoutNetmask &&
+            !string.IsNullOrWhiteSpace(value) &&
+            !value.Contains('/'))
+        {
+            _error = "For Name Constraints, IP values should include a netmask, for example 192.0.2.0/24.";
+            return;
+        }
+
+        if (_includeMinimum && _minimum < 0)
+        {
+            _error = "Minimum cannot be negative.";
+            return;
+        }
+
+        if (_includeMaximum && _maximum < 0)
+        {
+            _error = "Maximum cannot be negative.";
+            return;
+        }
+
+        NameConstraintSubtreeEntry entry = new()
+        {
+            Kind = _generalNameKind,
+            Value = value,
+            IncludeMinimum = _includeMinimum,
+            Minimum = _minimum,
+            IncludeMaximum = _includeMaximum,
+            Maximum = _maximum
+        };
+
+        if (_subtreeKind == NameConstraintSubtreeKind.Permitted)
+        {
+            Model.PermittedSubtrees.Add(entry);
+        }
+        else
+        {
+            Model.ExcludedSubtrees.Add(entry);
+        }
+
+        ClearInput();
+    }
+
+    private void ClearInput()
+    {
+        _value = null;
+        _includeMinimum = false;
+        _includeMaximum = false;
+        _minimum = 0;
+        _maximum = 0;
+        _error = null;
+    }
+
+    private void RemovePermitted(NameConstraintSubtreeEntry entry)
+    {
+        Model.PermittedSubtrees.Remove(entry);
+    }
+
+    private void RemoveExcluded(NameConstraintSubtreeEntry entry)
+    {
+        Model.ExcludedSubtrees.Remove(entry);
+    }
+
+    private static string FormatValue(string? value)
+    {
+        return string.IsNullOrEmpty(value)
+            ? "(empty)"
+            : value;
+    }
+}

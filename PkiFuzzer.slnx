@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="PkiFuzzer.Core/PkiFuzzer.Core.csproj" />
+  <Project Path="PkiFuzzer.Tests/PkiFuzzer.Tests.csproj" />
+  <Project Path="PkiFuzzer.Web/PkiFuzzer.Web.Client/PkiFuzzer.Web.Client.csproj" />
+  <Project Path="PkiFuzzer.Web/PkiFuzzer.Web/PkiFuzzer.Web.csproj" />
+</Solution>

@@ -1,0 +1,103 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudGrid Spacing="1">
+        <MudItem xs="12" md="4">
+            <MudCheckBox T="bool"
+                         Label="digitalSignature"
+                         Value="Model.DigitalSignature"
+                         ValueChanged="value => Model.DigitalSignature = value" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudCheckBox T="bool"
+                         Label="nonRepudiation / contentCommitment"
+                         Value="Model.NonRepudiation"
+                         ValueChanged="value => Model.NonRepudiation = value" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudCheckBox T="bool"
+                         Label="keyEncipherment"
+                         Value="Model.KeyEncipherment"
+                         ValueChanged="value => Model.KeyEncipherment = value" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudCheckBox T="bool"
+                         Label="dataEncipherment"
+                         Value="Model.DataEncipherment"
+                         ValueChanged="value => Model.DataEncipherment = value" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudCheckBox T="bool"
+                         Label="keyAgreement"
+                         Value="Model.KeyAgreement"
+                         ValueChanged="value => Model.KeyAgreement = value" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudCheckBox T="bool"
+                         Label="keyCertSign"
+                         Value="Model.KeyCertSign"
+                         ValueChanged="value => Model.KeyCertSign = value" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudCheckBox T="bool"
+                         Label="cRLSign"
+                         Value="Model.CrlSign"
+                         ValueChanged="value => Model.CrlSign = value" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudCheckBox T="bool"
+                         Label="encipherOnly"
+                         Value="Model.EncipherOnly"
+                         ValueChanged="value => Model.EncipherOnly = value" />
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudCheckBox T="bool"
+                         Label="decipherOnly"
+                         Value="Model.DecipherOnly"
+                         ValueChanged="value => Model.DecipherOnly = value" />
+        </MudItem>
+    </MudGrid>
+
+    @if ((Model.EncipherOnly || Model.DecipherOnly) && !Model.KeyAgreement)
+    {
+        <MudAlert Severity="Severity.Warning"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            encipherOnly and decipherOnly are normally meaningful only when keyAgreement is also set.
+            This combination is allowed for negative testing.
+        </MudAlert>
+    }
+
+    @if (!AnyUsageSelected)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            No key usage bit is selected. This will generate an empty KeyUsage BIT STRING.
+        </MudAlert>
+    }
+</MudStack>
+
+@code {
+    [Parameter]
+    public KeyUsageExtensionOptions Model { get; set; } = default!;
+
+    private bool AnyUsageSelected =>
+        Model.DigitalSignature ||
+        Model.NonRepudiation ||
+        Model.KeyEncipherment ||
+        Model.DataEncipherment ||
+        Model.KeyAgreement ||
+        Model.KeyCertSign ||
+        Model.CrlSign ||
+        Model.EncipherOnly ||
+        Model.DecipherOnly;
+}

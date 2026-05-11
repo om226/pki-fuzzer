@@ -1,0 +1,78 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudRadioGroup T="SubjectKeyIdentifierSource"
+                   Value="Model.Source"
+                   ValueChanged="OnSourceChanged">
+        <MudRadio Value="SubjectKeyIdentifierSource.DerivedFromSubjectPublicKey"
+                  Color="Color.Primary">
+            Derive from subject public key
+        </MudRadio>
+
+        <MudRadio Value="SubjectKeyIdentifierSource.CustomHex"
+                  Color="Color.Primary">
+            Custom key identifier HEX
+        </MudRadio>
+    </MudRadioGroup>
+
+    @if (Model.Source == SubjectKeyIdentifierSource.CustomHex)
+    {
+        <MudTextField T="string"
+                      Label="Key identifier HEX"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Lines="3"
+                      Immediate="true"
+                      Value="Model.CustomKeyIdentifierHex"
+                      ValueChanged="OnCustomHexChanged"
+                      Placeholder="Example: 01 23 45 67 89 AB CD EF" />
+
+        <MudCheckBox T="bool"
+                     Label="Allow empty key identifier for negative testing"
+                     Dense="true"
+                     Value="Model.AllowEmptyKeyIdentifier"
+                     ValueChanged="OnAllowEmptyKeyIdentifierChanged" />
+
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            Separators such as spaces, colons, dashes and commas are accepted.
+        </MudText>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+</MudStack>
+
+@code {
+    [Parameter]
+    public SubjectKeyIdentifierExtensionOptions Model { get; set; } = default!;
+
+    private string? _error;
+
+    private void OnSourceChanged(SubjectKeyIdentifierSource source)
+    {
+        Model.Source = source;
+        _error = null;
+
+        if (source == SubjectKeyIdentifierSource.DerivedFromSubjectPublicKey)
+        {
+            Model.CustomKeyIdentifierHex = null;
+            Model.AllowEmptyKeyIdentifier = false;
+        }
+    }
+
+    private void OnCustomHexChanged(string? value)
+    {
+        Model.CustomKeyIdentifierHex = value;
+        _error = null;
+    }
+
+    private void OnAllowEmptyKeyIdentifierChanged(bool value)
+    {
+        Model.AllowEmptyKeyIdentifier = value;
+        _error = null;
+    }
+}

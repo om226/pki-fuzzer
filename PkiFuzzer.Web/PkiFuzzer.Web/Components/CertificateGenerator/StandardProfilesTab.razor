@@ -1,0 +1,517 @@
+﻿@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@using PkiFuzzer.Core.Interfaces.Profiles
+@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.Profiles
+@inject ICertificateProfileProvider ProfileProvider
+@inject ICertificateProfileSerializer ProfileSerializer
+@inject ICertificateProfileValidator ProfileValidator
+@inject ICertificateProfileMaterializer ProfileMaterializer
+@inject IJSRuntime JS
+@inject IUserDialogService UserDialogService
+
+<MudGrid Spacing="3">
+    <MudItem xs="12" lg="8">
+        <MudCard Outlined="true">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Standard profiles</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        Select a built-in baseline profile. Profiles are starting points and may require additional fields depending on the target standard.
+                    </MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+
+            <MudCardContent>
+                <MudStack Spacing="3">
+                    @if (_profiles.Count == 0)
+                    {
+                        <MudProgressLinear Indeterminate="true" />
+                    }
+                    else
+                    {
+                        <MudAutocomplete T="CertificateProfileDefinition"
+                                         Label="Profile"
+                                         Placeholder="Search profile by name, code, category or tag"
+                                         Value="_selectedProfile"
+                                         ValueChanged="OnSelectedProfileChangedAsync"
+                                         SearchFunc="SearchProfilesAsync"
+                                         ToStringFunc="ProfileToString"
+                                         Clearable="false"
+                                         Dense="true"
+                                         Variant="Variant.Outlined"
+                                         ResetValueOnEmptyText="false"
+                                         CoerceText="false"
+                                         MaxItems="50" />
+
+                        @if (_selectedProfile is not null)
+                        {
+                            <MudPaper Outlined="true" Class="pa-4">
+                                <MudStack Spacing="3">
+                                    <MudStack Row="true" AlignItems="AlignItems.Start" Justify="Justify.SpaceBetween" Class="gap-3 flex-wrap">
+                                        <MudStack Spacing="1">
+                                            <MudText Typo="Typo.h6">@_selectedProfile.DisplayName</MudText>
+                                            <MudText Typo="Typo.caption" Color="Color.Secondary">@_selectedProfile.ProfileCode</MudText>
+
+                                            @if (!string.IsNullOrWhiteSpace(_selectedProfile.Description))
+                                            {
+                                                <MudText Typo="Typo.body2">@_selectedProfile.Description</MudText>
+                                            }
+                                        </MudStack>
+
+                                        <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small">
+                                            @_selectedProfile.Category
+                                        </MudChip>
+
+                                        <MudChip T="string"
+                                                 Color="@GetComplianceLevelColor(_selectedProfile.ComplianceLevel)"
+                                                 Variant="Variant.Filled"
+                                                 Size="Size.Small">
+                                            @FormatComplianceLevel(_selectedProfile.ComplianceLevel)
+                                        </MudChip>
+                                    </MudStack>
+
+                                    <MudDivider />
+
+                                    <MudGrid Spacing="2">
+                                        <MudItem xs="12" md="6">
+                                            <MudText Typo="Typo.subtitle2">Output</MudText>
+                                            <MudText Typo="Typo.body2">Default mode: @_selectedProfile.Output.DefaultOutputMode</MudText>
+                                            <MudText Typo="Typo.body2">CSR: @FormatBool(_selectedProfile.Output.GenerateCsr)</MudText>
+                                            <MudText Typo="Typo.body2">Certificate: @FormatBool(_selectedProfile.Output.GenerateCertificate)</MudText>
+                                        </MudItem>
+
+                                        <MudItem xs="12" md="6">
+                                            <MudText Typo="Typo.subtitle2">Key</MudText>
+                                            <MudText Typo="Typo.body2">Default key type: @_selectedProfile.Key.DefaultKeyType</MudText>
+                                            <MudText Typo="Typo.body2">Allowed: @string.Join(", ", _selectedProfile.Key.AllowedKeyTypes)</MudText>
+                                        </MudItem>
+
+                                        <MudItem xs="12" md="6">
+                                            <MudText Typo="Typo.subtitle2">Validity</MudText>
+                                            <MudText Typo="Typo.body2">Default days: @_selectedProfile.Validity.DefaultDays</MudText>
+
+                                            @if (_selectedProfile.Validity.MaximumDays is not null)
+                                            {
+                                                <MudText Typo="Typo.body2">Maximum days: @_selectedProfile.Validity.MaximumDays</MudText>
+                                            }
+                                        </MudItem>
+
+                                        <MudItem xs="12" md="6">
+                                            <MudText Typo="Typo.subtitle2">Subject</MudText>
+                                            <MudText Typo="Typo.body2">
+                                                Required: @FormatList(_selectedProfile.Subject.RequiredFields)
+                                            </MudText>
+                                            <MudText Typo="Typo.body2">
+                                                Optional: @FormatList(_selectedProfile.Subject.OptionalFields)
+                                            </MudText>
+                                        </MudItem>
+                                    </MudGrid>
+
+                                    @if (_selectedProfile.Subject.Defaults.Count > 0)
+                                    {
+                                        <MudDivider />
+
+                                        <MudText Typo="Typo.subtitle2">Subject defaults</MudText>
+
+                                        <MudTable Items="_selectedProfile.Subject.Defaults"
+                                                  Dense="true"
+                                                  Hover="true"
+                                                  Elevation="0"
+                                                  Breakpoint="Breakpoint.Sm">
+                                            <HeaderContent>
+                                                <MudTh>OID</MudTh>
+                                                <MudTh>Display name</MudTh>
+                                                <MudTh>Values</MudTh>
+                                                <MudTh>Encoding</MudTh>
+                                            </HeaderContent>
+                                            <RowTemplate>
+                                                <MudTd DataLabel="OID">@context.Oid</MudTd>
+                                                <MudTd DataLabel="Display name">@context.DisplayName</MudTd>
+                                                <MudTd DataLabel="Values">@string.Join(", ", context.Values)</MudTd>
+                                                <MudTd DataLabel="Encoding">@context.Encoding</MudTd>
+                                            </RowTemplate>
+                                        </MudTable>
+                                    }
+
+                                    <MudDivider />
+
+                                    <MudText Typo="Typo.subtitle2">Extensions</MudText>
+
+                                    <MudTable Items="_selectedProfile.Extensions"
+                                              Dense="true"
+                                              Hover="true"
+                                              Elevation="0"
+                                              Breakpoint="Breakpoint.Sm">
+                                        <HeaderContent>
+                                            <MudTh>Code</MudTh>
+                                            <MudTh>Critical</MudTh>
+                                            <MudTh>Required</MudTh>
+                                        </HeaderContent>
+                                        <RowTemplate>
+                                            <MudTd DataLabel="Code">@context.Code</MudTd>
+                                            <MudTd DataLabel="Critical">@FormatBool(context.Critical)</MudTd>
+                                            <MudTd DataLabel="Required">@FormatBool(context.Required)</MudTd>
+                                        </RowTemplate>
+                                    </MudTable>
+
+                                    @if (_selectedProfile.Standards.Count > 0)
+                                    {
+                                        <MudDivider />
+
+                                        <MudText Typo="Typo.subtitle2">References</MudText>
+
+                                        <MudStack Spacing="1">
+                                            @foreach (CertificateProfileStandardReference standard in _selectedProfile.Standards)
+                                            {
+                                                <MudText Typo="Typo.body2">
+                                                    @standard.Name
+                                                    @if (!string.IsNullOrWhiteSpace(standard.Version))
+                                                    {
+                                                        <span> @standard.Version</span>
+                                                    }
+                                                    @if (!string.IsNullOrWhiteSpace(standard.Section))
+                                                    {
+                                                        <span>, section @standard.Section</span>
+                                                    }
+                                                </MudText>
+                                            }
+                                        </MudStack>
+                                    }
+
+                                    <MudDivider />
+
+                                    <MudStack Row="true" Spacing="2" Class="flex-wrap">
+                                        <MudButton Variant="Variant.Filled"
+                                                   Color="Color.Primary"
+                                                   StartIcon="@Icons.Material.Filled.CheckCircle"
+                                                   OnClick="() => ApplyProfileAsync(_selectedProfile)">
+                                            Use selected profile
+                                        </MudButton>
+
+                                        <MudButton Variant="Variant.Outlined"
+                                                   StartIcon="@Icons.Material.Filled.Download"
+                                                   OnClick="() => DownloadProfileAsync(_selectedProfile)">
+                                            Download JSON
+                                        </MudButton>
+                                    </MudStack>
+
+                                    @if (_selectedProfile.Ui.RecommendedFor.Count > 0)
+                                    {
+                                        <MudStack Row="true" Spacing="1" Class="flex-wrap">
+                                            @foreach (string tag in _selectedProfile.Ui.RecommendedFor)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@tag</MudChip>
+                                            }
+                                        </MudStack>
+                                    }
+                                </MudStack>
+                            </MudPaper>
+                        }
+                    }
+                </MudStack>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" lg="4">
+        <MudCard Outlined="true">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Profile management</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Success">
+                        Import a JSON profile or download a template.
+                    </MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+
+            <MudCardContent>
+                <MudStack Spacing="3">
+                    <InputFile id="profileJsonInput"
+                               OnChange="HandleProfileJsonSelectedAsync"
+                               accept=".json,application/json"
+                               style="display:none" />
+
+                    <MudButton HtmlTag="label"
+                               for="profileJsonInput"
+                               Variant="Variant.Filled"
+                               Color="Color.Default"
+                               StartIcon="@Icons.Material.Filled.UploadFile">
+                        Import JSON profile
+                    </MudButton>
+
+                    <MudButton Variant="Variant.Outlined"
+                               StartIcon="@Icons.Material.Filled.FileDownload"
+                               OnClick="DownloadTemplateAsync">
+                        Download JSON template
+                    </MudButton>
+
+                    @if (_importedProfile is not null)
+                    {
+                        <MudDivider />
+
+                        <MudText Typo="Typo.subtitle2">Imported profile</MudText>
+                        <MudText Typo="Typo.body2">@_importedProfile.DisplayName</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@_importedProfile.ProfileCode</MudText>
+
+                        @if (_validationResult is not null)
+                        {
+                            @foreach (string error in _validationResult.Errors)
+                            {
+                                <MudAlert Severity="Severity.Error" Dense="true">@error</MudAlert>
+                            }
+
+                            @foreach (string warning in _validationResult.Warnings)
+                            {
+                                <MudAlert Severity="Severity.Warning" Dense="true">@warning</MudAlert>
+                            }
+                        }
+
+                        <MudStack Row="true" Spacing="2" Class="flex-wrap">
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       Disabled="@(_validationResult?.IsValid != true)"
+                                       StartIcon="@Icons.Material.Filled.CheckCircle"
+                                       OnClick="() => ApplyProfileAsync(_importedProfile)">
+                                Use imported profile
+                            </MudButton>
+
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       Disabled="@(_validationResult?.IsValid != true)"
+                                       StartIcon="@Icons.Material.Filled.Save"
+                                       OnClick="SaveImportedProfileAsync">
+                                Save profile
+                            </MudButton>
+
+                            <MudButton Variant="Variant.Outlined"
+                                       StartIcon="@Icons.Material.Filled.Download"
+                                       OnClick="() => DownloadProfileAsync(_importedProfile)">
+                                Download JSON
+                            </MudButton>
+                        </MudStack>
+                    }
+                </MudStack>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+@code {
+    [Parameter]
+    public CertificateBuildRequest Model { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback ProfileApplied { get; set; }
+
+    private IReadOnlyList<CertificateProfileDefinition> _profiles = [];
+    private CertificateProfileDefinition? _selectedProfile;
+    private CertificateProfileDefinition? _importedProfile;
+    private CertificateProfileValidationResult? _validationResult;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _profiles = await ProfileProvider.GetProfilesAsync();
+        _selectedProfile = _profiles.FirstOrDefault();
+    }
+
+    private Task OnSelectedProfileChangedAsync(CertificateProfileDefinition? profile)
+    {
+        _selectedProfile = profile;
+        return Task.CompletedTask;
+    }
+
+    private Task<IEnumerable<CertificateProfileDefinition>> SearchProfilesAsync(
+        string value,
+        CancellationToken cancellationToken)
+    {
+        IEnumerable<CertificateProfileDefinition> result = _profiles;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            string searchText = value.Trim();
+
+            result = result.Where(profile =>
+                Contains(profile.DisplayName, searchText) ||
+                Contains(profile.ProfileCode, searchText) ||
+                Contains(profile.Category, searchText) ||
+                profile.Ui.RecommendedFor.Any(tag => Contains(tag, searchText)));
+        }
+
+        return Task.FromResult(result);
+    }
+
+    private static string ProfileToString(CertificateProfileDefinition? profile)
+    {
+        if (profile is null)
+        {
+            return string.Empty;
+        }
+
+        return $"{profile.DisplayName} ({profile.ProfileCode})";
+    }
+
+    private async Task ApplyProfileAsync(CertificateProfileDefinition? profile)
+    {
+        if (profile is null)
+        {
+            return;
+        }
+
+        try
+        {
+            ProfileMaterializer.ApplyTo(profile, Model);
+            await ProfileApplied.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            await UserDialogService.ShowErrorAsync("Error applying profile", ex.Message);
+        }
+    }
+
+    private async Task HandleProfileJsonSelectedAsync(InputFileChangeEventArgs e)
+    {
+        IBrowserFile file = e.File;
+
+        await using Stream stream = file.OpenReadStream(maxAllowedSize: 1024 * 1024);
+        using StreamReader reader = new(stream);
+        string json = await reader.ReadToEndAsync();
+
+        try
+        {
+            _importedProfile = ProfileSerializer.Deserialize(json);
+            _validationResult = ProfileValidator.Validate(_importedProfile);
+        }
+        catch (Exception ex)
+        {
+            _importedProfile = null;
+            _validationResult = new CertificateProfileValidationResult();
+            _validationResult.AddError(ex.Message);
+        }
+    }
+
+    private async Task DownloadTemplateAsync()
+    {
+        await DownloadTextFileAsync("certificate-profile-template.json", ProfileSerializer.CreateTemplate());
+    }
+
+    private async Task DownloadProfileAsync(CertificateProfileDefinition? profile)
+    {
+        if (profile is null)
+        {
+            return;
+        }
+
+        string fileName = $"{profile.ProfileCode}.json";
+        await DownloadTextFileAsync(fileName, ProfileSerializer.Serialize(profile));
+    }
+
+    private async Task DownloadTextFileAsync(string fileName, string content)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(content);
+        await using MemoryStream stream = new(bytes);
+        using DotNetStreamReference streamReference = new(stream);
+
+        await JS.InvokeVoidAsync(
+            "downloadFileFromStream",
+            fileName,
+            "application/json",
+            streamReference);
+    }
+
+    private static bool Contains(string? value, string searchText)
+    {
+        return value?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private static string FormatBool(bool value)
+    {
+        return value ? "Yes" : "No";
+    }
+
+    private static string FormatList(IReadOnlyCollection<string> values)
+    {
+        return values.Count == 0
+            ? "-"
+            : string.Join(", ", values);
+    }
+
+    private async Task SaveImportedProfileAsync()
+    {
+        if (_importedProfile is null)
+        {
+            return;
+        }
+
+        bool profileAlreadyExists = _profiles.Any(profile =>
+            string.Equals(
+                profile.ProfileCode,
+                _importedProfile.ProfileCode,
+                StringComparison.OrdinalIgnoreCase));
+
+        if (profileAlreadyExists)
+        {
+            bool confirmed = await UserDialogService.ConfirmAsync(
+                "Overwrite profile",
+                $"A profile with code '{_importedProfile.ProfileCode}' already exists. Do you want to overwrite it?",
+                "Overwrite",
+                "Cancel");
+
+            if (!confirmed)
+            {
+                return;
+            }
+        }
+
+        try
+        {
+            await ProfileProvider.SaveCustomProfileAsync(_importedProfile);
+
+            _profiles = await ProfileProvider.GetProfilesAsync();
+
+            _selectedProfile = _profiles.FirstOrDefault(profile =>
+                string.Equals(
+                    profile.ProfileCode,
+                    _importedProfile.ProfileCode,
+                    StringComparison.OrdinalIgnoreCase));
+
+            await UserDialogService.ShowInfoAsync(
+                "Profile saved",
+                "The profile was saved and is now available in the profile list.");
+        }
+        catch (Exception ex)
+        {
+            await UserDialogService.ShowErrorAsync(
+                "Error saving profile",
+                ex.Message);
+        }
+    }
+
+    private static Color GetComplianceLevelColor(ProfileComplianceLevel complianceLevel)
+    {
+        return complianceLevel switch
+        {
+            ProfileComplianceLevel.Draft => Color.Warning,
+            ProfileComplianceLevel.StructurallyComplete => Color.Info,
+            ProfileComplianceLevel.RfcAligned => Color.Primary,
+            ProfileComplianceLevel.CabForumAligned => Color.Secondary,
+            ProfileComplianceLevel.ComplianceReviewed => Color.Success,
+            ProfileComplianceLevel.Experimental => Color.Dark,
+            _ => Color.Default
+        };
+    }
+
+    private static string FormatComplianceLevel(ProfileComplianceLevel complianceLevel)
+    {
+        return complianceLevel switch
+        {
+            ProfileComplianceLevel.Draft => "Draft",
+            ProfileComplianceLevel.StructurallyComplete => "Structurally complete",
+            ProfileComplianceLevel.RfcAligned => "RFC aligned",
+            ProfileComplianceLevel.CabForumAligned => "CA/B Forum aligned",
+            ProfileComplianceLevel.ComplianceReviewed => "Compliance reviewed",
+            ProfileComplianceLevel.Experimental => "Experimental",
+            _ => complianceLevel.ToString()
+        };
+    }
+}

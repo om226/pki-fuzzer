@@ -1,0 +1,65 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudCheckBox T="bool"
+                 Label="Certificate Authority"
+                 Value="Model.IsCertificateAuthority"
+                 ValueChanged="OnIsCertificateAuthorityChanged" />
+
+    @if (Model.IsCertificateAuthority)
+    {
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+            <MudCheckBox T="bool"
+                         Label="Include path length constraint"
+                         Value="Model.IncludePathLengthConstraint"
+                         ValueChanged="OnIncludePathLengthConstraintChanged" />
+
+            <MudNumericField T="int"
+                             Label="Path length"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Min="0"
+                             Disabled="@(!Model.IncludePathLengthConstraint)"
+                             Value="Model.PathLengthConstraint"
+                             ValueChanged="OnPathLengthConstraintChanged"
+                             Style="max-width:160px;" />
+        </MudStack>
+    }
+    else
+    {
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            End-entity certificates do not use a path length constraint.
+        </MudText>
+    }
+</MudStack>
+
+@code {
+    [Parameter]
+    public BasicConstraintsExtensionOptions Model { get; set; } = default!;
+
+    private void OnIsCertificateAuthorityChanged(bool value)
+    {
+        Model.IsCertificateAuthority = value;
+
+        if (!Model.IsCertificateAuthority)
+        {
+            Model.IncludePathLengthConstraint = false;
+            Model.PathLengthConstraint = 0;
+        }
+    }
+
+    private void OnIncludePathLengthConstraintChanged(bool value)
+    {
+        Model.IncludePathLengthConstraint = value;
+
+        if (!Model.IncludePathLengthConstraint)
+        {
+            Model.PathLengthConstraint = 0;
+        }
+    }
+
+    private void OnPathLengthConstraintChanged(int value)
+    {
+        Model.PathLengthConstraint = Math.Max(0, value);
+    }
+}

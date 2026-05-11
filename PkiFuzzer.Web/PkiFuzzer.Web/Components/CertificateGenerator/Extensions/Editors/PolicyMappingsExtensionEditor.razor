@@ -1,0 +1,230 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+@using PkiFuzzer.Core.Utils
+
+<MudStack Spacing="2">
+    <MudAlert Severity="Severity.Info"
+              Dense="true"
+              Variant="Variant.Outlined">
+        Policy Mappings maps issuer domain policy OIDs to subject domain policy OIDs.
+        It is mainly useful for CA certificates and certification path policy testing.
+    </MudAlert>
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="5">
+            <MudTextField T="string"
+                          Label="Issuer domain policy OID"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="_issuerDomainPolicyOid"
+                          ValueChanged="OnIssuerDomainPolicyOidChanged"
+                          Placeholder="1.2.3.4.1" />
+        </MudItem>
+
+        <MudItem xs="12" md="5">
+            <MudTextField T="string"
+                          Label="Subject domain policy OID"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Immediate="true"
+                          Value="_subjectDomainPolicyOid"
+                          ValueChanged="OnSubjectDomainPolicyOidChanged"
+                          Placeholder="1.2.3.4.2" />
+        </MudItem>
+
+        <MudItem xs="12" md="2" Class="d-flex justify-end">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Style="height:40px; min-width:120px;"
+                       Disabled="@AddMappingDisabled"
+                       OnClick="AddMapping">
+                Add mapping
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Allow empty PolicyMappings extension"
+                             Dense="true"
+                             Value="Model.AllowEmptyExtension"
+                             ValueChanged="value => Model.AllowEmptyExtension = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow anyPolicy for negative testing"
+                             Dense="true"
+                             Value="Model.AllowAnyPolicy"
+                             ValueChanged="value => Model.AllowAnyPolicy = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty policy OID for negative testing"
+                             Dense="true"
+                             Value="Model.AllowEmptyPolicyOid"
+                             ValueChanged="value => Model.AllowEmptyPolicyOid = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Encode invalid OID as UTF8String for malformed ASN.1 testing"
+                             Dense="true"
+                             Value="Model.EncodeInvalidOidAsUtf8String"
+                             ValueChanged="value => Model.EncodeInvalidOidAsUtf8String = value" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+
+    <MudDivider Class="my-2" />
+
+    <MudText Typo="Typo.subtitle2">Policy mappings</MudText>
+
+    @if (Model.Mappings.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined"
+                  Class="mt-2">
+            No policy mapping is configured.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="Model.Mappings"
+                  Dense="true"
+                  Hover="true"
+                  Class="mt-2">
+            <HeaderContent>
+                <MudTh>Issuer domain policy</MudTh>
+                <MudTh>Subject domain policy</MudTh>
+                <MudTh Style="width:55px;"></MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>@FormatValue(context.IssuerDomainPolicyOid)</MudTd>
+                <MudTd>@FormatValue(context.SubjectDomainPolicyOid)</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="() => RemoveMapping(context)" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudStack>
+
+@code {
+    private const string AnyPolicyOid = "2.5.29.32.0";
+
+    [Parameter]
+    public PolicyMappingsExtensionOptions Model { get; set; } = default!;
+
+    private string? _issuerDomainPolicyOid;
+    private string? _subjectDomainPolicyOid;
+    private string? _error;
+
+    private bool AddMappingDisabled =>
+        !Model.AllowEmptyPolicyOid &&
+        (string.IsNullOrWhiteSpace(_issuerDomainPolicyOid) ||
+         string.IsNullOrWhiteSpace(_subjectDomainPolicyOid));
+
+    private void OnIssuerDomainPolicyOidChanged(string? value)
+    {
+        _issuerDomainPolicyOid = value;
+        _error = null;
+    }
+
+    private void OnSubjectDomainPolicyOidChanged(string? value)
+    {
+        _subjectDomainPolicyOid = value;
+        _error = null;
+    }
+
+    private void AddMapping()
+    {
+        _error = null;
+
+        string issuerDomainPolicyOid = _issuerDomainPolicyOid?.Trim() ?? string.Empty;
+        string subjectDomainPolicyOid = _subjectDomainPolicyOid?.Trim() ?? string.Empty;
+
+        if (!Model.AllowEmptyPolicyOid)
+        {
+            if (string.IsNullOrWhiteSpace(issuerDomainPolicyOid))
+            {
+                _error = "Issuer domain policy OID is required.";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(subjectDomainPolicyOid))
+            {
+                _error = "Subject domain policy OID is required.";
+                return;
+            }
+        }
+
+        if (!Model.AllowAnyPolicy)
+        {
+            if (issuerDomainPolicyOid == AnyPolicyOid)
+            {
+                _error = $"Issuer domain policy must not be anyPolicy ({AnyPolicyOid}).";
+                return;
+            }
+
+            if (subjectDomainPolicyOid == AnyPolicyOid)
+            {
+                _error = $"Subject domain policy must not be anyPolicy ({AnyPolicyOid}).";
+                return;
+            }
+        }
+
+        if (!Model.EncodeInvalidOidAsUtf8String)
+        {
+            if (!string.IsNullOrWhiteSpace(issuerDomainPolicyOid) &&
+                !ObjectIdentifierUtils.IsValidOid(issuerDomainPolicyOid))
+            {
+                _error = "Issuer domain policy must be a valid object identifier.";
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(subjectDomainPolicyOid) &&
+                !ObjectIdentifierUtils.IsValidOid(subjectDomainPolicyOid))
+            {
+                _error = "Subject domain policy must be a valid object identifier.";
+                return;
+            }
+        }
+
+        Model.Mappings.Add(new PolicyMappingEntry
+        {
+            IssuerDomainPolicyOid = issuerDomainPolicyOid,
+            SubjectDomainPolicyOid = subjectDomainPolicyOid
+        });
+
+        ClearInput();
+    }
+
+    private void ClearInput()
+    {
+        _issuerDomainPolicyOid = null;
+        _subjectDomainPolicyOid = null;
+        _error = null;
+    }
+
+    private void RemoveMapping(PolicyMappingEntry entry)
+    {
+        Model.Mappings.Remove(entry);
+    }
+
+    private static string FormatValue(string? value)
+    {
+        return string.IsNullOrEmpty(value)
+            ? "(empty)"
+            : value;
+    }
+}

@@ -1,0 +1,81 @@
+﻿@using PkiFuzzer.Core.Models
+@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.KeyGeneration
+@using PkiFuzzer.Core.Models.KeyTypes.Rsa
+
+<MudItem xs="5">
+    <MudSelect T="int"
+               Label="RSA Key Size"
+               Variant="Variant.Outlined"
+               Value="Spec.KeySize"
+               ValueChanged="OnKeySizeChanged">
+        @foreach (var size in KeyType.StandardSizes)
+        {
+            <MudSelectItem Value="@size">@size</MudSelectItem>
+        }
+    </MudSelect>
+</MudItem>
+
+<MudItem xs="5">
+    <MudSelect T="SignatureAlgorithmOption"
+               Label="Signature Algorithm"
+               Variant="Variant.Outlined"
+               Value="Model.CsrSignatureAlgorithm"
+               ValueChanged="OnSignatureAlgorithmChanged">
+        @foreach (var algorithm in _signatureAlgorithms)
+        {
+            <MudSelectItem Value="@algorithm">
+                @(algorithm.IsLegacy
+                            ? $"{algorithm.DisplayName} (Legacy)"
+                            : algorithm.DisplayName)
+            </MudSelectItem>
+        }
+    </MudSelect>
+</MudItem>
+
+@code {
+    [Parameter]
+    public CertificateBuildRequest Model { get; set; } = default!;
+
+    [Parameter]
+    public RsaKeyType KeyType { get; set; } = default!;
+
+    [Parameter]
+    public RsaKeyGenSpec Spec { get; set; } = default!;
+
+    private IReadOnlyList<SignatureAlgorithmOption> _signatureAlgorithms = [];
+
+    protected override void OnParametersSet()
+    {
+        RefreshSupportedSignatureAlgorithms();
+    }
+
+    private void OnKeySizeChanged(int keySize)
+    {
+        Spec.KeySize = keySize;
+        RefreshSupportedSignatureAlgorithms();
+    }
+
+    private void OnSignatureAlgorithmChanged(SignatureAlgorithmOption? algorithm)
+    {
+        Model.CsrSignatureAlgorithm = algorithm;
+    }
+
+    private void RefreshSupportedSignatureAlgorithms()
+    {
+        _signatureAlgorithms = KeyType.GetSupportedSignatureAlgorithms(Spec);
+
+        if (_signatureAlgorithms.Count == 0)
+        {
+            Model.CsrSignatureAlgorithm = null;
+            return;
+        }
+
+        if (Model.CsrSignatureAlgorithm is null ||
+            _signatureAlgorithms.All(x =>
+                !string.Equals(x.Code, Model.CsrSignatureAlgorithm.Code, StringComparison.Ordinal)))
+        {
+            Model.CsrSignatureAlgorithm = _signatureAlgorithms[0];
+        }
+    }
+}

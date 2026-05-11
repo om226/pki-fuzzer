@@ -1,0 +1,438 @@
+﻿@using PkiFuzzer.Core.Constants.Certificates
+@using PkiFuzzer.Core.Models.Certificates.Extensions
+@using PkiFuzzer.Core.Utils
+
+<MudStack Spacing="2">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="4">
+            <MudAutocomplete T="CertificatePolicyCatalogItem"
+                             Label="Policy OID"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             SearchFunc="SearchPoliciesAsync"
+                             ToStringFunc="FormatPolicy"
+                             Value="_selectedPolicy"
+                             ValueChanged="OnSelectedPolicyChanged"
+                             Text="@_policySearchText"
+                             TextChanged="OnPolicySearchTextChanged"
+                             CoerceText="false"
+                             ResetValueOnEmptyText="false"
+                             Clearable="true"
+                             Immediate="true"
+                             MaxItems="@null"
+                             Placeholder="Search policy or enter custom OID" />
+        </MudItem>
+
+        <MudItem xs="12" md="3" Class="d-flex align-center">
+            <MudCheckBox T="bool"
+                         Label="CPS URI"
+                         Dense="true"
+                         Value="_includeCpsUri"
+                         ValueChanged="OnIncludeCpsUriChanged" />
+        </MudItem>
+
+        <MudItem xs="12" md="3" Class="d-flex align-center">
+            <MudCheckBox T="bool"
+                         Label="User Notice"
+                         Dense="true"
+                         Value="_includeUserNotice"
+                         ValueChanged="OnIncludeUserNoticeChanged" />
+        </MudItem>
+
+        <MudItem xs="12" md="2" Class="d-flex align-center">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Style="height:40px;"
+                       Disabled="@AddPolicyDisabled"
+                       OnClick="AddPolicy">
+                Add
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+
+    @if (_includeCpsUri)
+    {
+        <MudTextField T="string"
+                      Label="CPS URI"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Immediate="true"
+                      Value="_cpsUri"
+                      ValueChanged="OnCpsUriChanged"
+                      Placeholder="http://example.test/cps" />
+    }
+
+    @if (_includeUserNotice)
+    {
+        <MudPaper Outlined="true" Class="pa-3">
+            <MudText Typo="Typo.subtitle2" Class="mb-2">User Notice</MudText>
+
+            <MudGrid Spacing="2">
+                <MudItem xs="12" md="4">
+                    <MudTextField T="string"
+                                  Label="Organization"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Immediate="true"
+                                  Value="_userNoticeOrganization"
+                                  ValueChanged="OnUserNoticeOrganizationChanged"
+                                  Placeholder="Example CA" />
+                </MudItem>
+
+                <MudItem xs="12" md="4">
+                    <MudTextField T="string"
+                                  Label="Notice numbers"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Immediate="true"
+                                  Value="_userNoticeNumbers"
+                                  ValueChanged="OnUserNoticeNumbersChanged"
+                                  Placeholder="1, 2, 3" />
+                </MudItem>
+
+                <MudItem xs="12" md="4">
+                    <MudSelect T="CertificatePolicyDisplayTextEncoding"
+                               Label="Text encoding"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Value="_userNoticeTextEncoding"
+                               ValueChanged="OnUserNoticeTextEncodingChanged">
+                        <MudSelectItem Value="CertificatePolicyDisplayTextEncoding.Utf8String">UTF8String</MudSelectItem>
+                        <MudSelectItem Value="CertificatePolicyDisplayTextEncoding.Ia5String">IA5String</MudSelectItem>
+                        <MudSelectItem Value="CertificatePolicyDisplayTextEncoding.VisibleString">VisibleString</MudSelectItem>
+                        <MudSelectItem Value="CertificatePolicyDisplayTextEncoding.BmpString">BMPString</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField T="string"
+                                  Label="Explicit text"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Lines="3"
+                                  Immediate="true"
+                                  Value="_userNoticeExplicitText"
+                                  ValueChanged="OnUserNoticeExplicitTextChanged"
+                                  Placeholder="This certificate is issued according to the applicable certificate policy." />
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+    }
+
+    <MudExpansionPanels MultiExpansion="true">
+        <MudExpansionPanel Text="Options">
+            <MudStack Spacing="2" Class="pa-2">
+                <MudCheckBox T="bool"
+                             Label="Allow empty CertificatePolicies sequence"
+                             Dense="true"
+                             Value="Model.AllowEmptyPoliciesSequence"
+                             ValueChanged="value => Model.AllowEmptyPoliciesSequence = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow duplicate policy OIDs"
+                             Dense="true"
+                             Value="Model.AllowDuplicatePolicyOids"
+                             ValueChanged="value => Model.AllowDuplicatePolicyOids = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty CPS URI for negative testing"
+                             Dense="true"
+                             Value="Model.AllowEmptyCpsUri"
+                             ValueChanged="value => Model.AllowEmptyCpsUri = value" />
+
+                <MudCheckBox T="bool"
+                             Label="Allow empty UserNotice for negative testing"
+                             Dense="true"
+                             Value="Model.AllowEmptyUserNotice"
+                             ValueChanged="value => Model.AllowEmptyUserNotice = value" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">
+            @_error
+        </MudText>
+    }
+
+    @if (Model.Policies.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            No policy is selected. This generates an empty CertificatePolicies sequence only if explicitly allowed.
+        </MudAlert>
+    }
+    else
+    {
+        <MudTable Items="Model.Policies"
+                  Dense="true"
+                  Hover="true"
+                  Class="mt-2">
+            <HeaderContent>
+                <MudTh>Policy</MudTh>
+                <MudTh>OID</MudTh>
+                <MudTh>CPS</MudTh>
+                <MudTh>User Notice</MudTh>
+                <MudTh Style="width:55px;"></MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>@context.DisplayName</MudTd>
+                <MudTd>@context.PolicyOid</MudTd>
+                <MudTd>@(context.IncludeCpsUri ? context.CpsUri : "-")</MudTd>
+                <MudTd>@GetUserNoticeSummary(context)</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="() => RemovePolicy(context)" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudStack>
+
+@code {
+    [Parameter]
+    public CertificatePoliciesExtensionOptions Model { get; set; } = default!;
+
+    private CertificatePolicyCatalogItem? _selectedPolicy;
+    private string? _policySearchText;
+    private string? _cpsUri;
+    private string? _userNoticeOrganization;
+    private string? _userNoticeNumbers;
+    private string? _userNoticeExplicitText;
+    private string? _error;
+
+    private bool _includeCpsUri;
+    private bool _includeUserNotice;
+
+    private CertificatePolicyDisplayTextEncoding _userNoticeTextEncoding =
+        CertificatePolicyDisplayTextEncoding.Utf8String;
+
+    private bool AddPolicyDisabled =>
+        string.IsNullOrWhiteSpace(GetSelectedPolicyOid());
+
+    private Task<IEnumerable<CertificatePolicyCatalogItem>> SearchPoliciesAsync(
+        string value,
+        CancellationToken cancellationToken)
+    {
+        IEnumerable<CertificatePolicyCatalogItem> result = CertificatePolicyCatalog.All;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            string searchValue = value.Trim();
+
+            result = result.Where(item =>
+                item.DisplayName.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                item.Code.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                item.Oid.Contains(searchValue, StringComparison.OrdinalIgnoreCase) ||
+                item.Group.Contains(searchValue, StringComparison.OrdinalIgnoreCase));
+
+            if (ObjectIdentifierUtils.IsValidOid(searchValue))
+            {
+                string normalizedOid = ObjectIdentifierUtils.Normalize(searchValue);
+
+                bool alreadyKnown = CertificatePolicyCatalog.All.Any(item =>
+                    string.Equals(item.Oid, normalizedOid, StringComparison.Ordinal));
+
+                if (!alreadyKnown)
+                {
+                    result = result.Prepend(CertificatePolicyCatalog.CreateCustom(normalizedOid));
+                }
+            }
+        }
+
+        return Task.FromResult(result);
+    }
+
+    private static string FormatPolicy(CertificatePolicyCatalogItem? item)
+    {
+        return item is null
+            ? string.Empty
+            : $"{item.Group} / {item.DisplayName} ({item.Oid})";
+    }
+
+    private void OnSelectedPolicyChanged(CertificatePolicyCatalogItem? item)
+    {
+        _selectedPolicy = item;
+        _policySearchText = item?.Oid;
+        _error = null;
+    }
+
+    private void OnPolicySearchTextChanged(string? value)
+    {
+        _policySearchText = value;
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            _selectedPolicy = null;
+        }
+    }
+
+    private void OnIncludeCpsUriChanged(bool value)
+    {
+        _includeCpsUri = value;
+        _error = null;
+    }
+
+    private void OnIncludeUserNoticeChanged(bool value)
+    {
+        _includeUserNotice = value;
+        _error = null;
+    }
+
+    private void OnCpsUriChanged(string? value)
+    {
+        _cpsUri = value;
+        _error = null;
+    }
+
+    private void OnUserNoticeOrganizationChanged(string? value)
+    {
+        _userNoticeOrganization = value;
+        _error = null;
+    }
+
+    private void OnUserNoticeNumbersChanged(string? value)
+    {
+        _userNoticeNumbers = value;
+        _error = null;
+    }
+
+    private void OnUserNoticeExplicitTextChanged(string? value)
+    {
+        _userNoticeExplicitText = value;
+        _error = null;
+    }
+
+    private void OnUserNoticeTextEncodingChanged(CertificatePolicyDisplayTextEncoding value)
+    {
+        _userNoticeTextEncoding = value;
+        _error = null;
+    }
+
+    private void AddPolicy()
+    {
+        _error = null;
+
+        string? policyOid = GetSelectedPolicyOid();
+
+        if (string.IsNullOrWhiteSpace(policyOid))
+        {
+            _error = "Policy OID is required.";
+            return;
+        }
+
+        string normalizedPolicyOid = ObjectIdentifierUtils.Normalize(policyOid);
+
+        if (!Model.AllowDuplicatePolicyOids &&
+            Model.Policies.Any(policy =>
+                string.Equals(policy.PolicyOid, normalizedPolicyOid, StringComparison.Ordinal)))
+        {
+            _error = $"Policy OID '{normalizedPolicyOid}' is already added.";
+            return;
+        }
+
+        if (_includeCpsUri &&
+            !Model.AllowEmptyCpsUri &&
+            string.IsNullOrWhiteSpace(_cpsUri))
+        {
+            _error = "CPS URI is required.";
+            return;
+        }
+
+        if (_includeUserNotice &&
+            !Model.AllowEmptyUserNotice &&
+            string.IsNullOrWhiteSpace(_userNoticeOrganization) &&
+            string.IsNullOrWhiteSpace(_userNoticeExplicitText))
+        {
+            _error = "UserNotice requires an organization or explicit text.";
+            return;
+        }
+
+        CertificatePolicyCatalogItem? selected = _selectedPolicy;
+
+        Model.Policies.Add(new CertificatePolicyEntry
+        {
+            PolicyOid = normalizedPolicyOid,
+            DisplayName = selected?.DisplayName ?? $"Custom policy OID: {normalizedPolicyOid}",
+            IncludeCpsUri = _includeCpsUri,
+            CpsUri = _cpsUri?.Trim(),
+            IncludeUserNotice = _includeUserNotice,
+            UserNoticeOrganization = _userNoticeOrganization?.Trim(),
+            UserNoticeNumbers = _userNoticeNumbers?.Trim(),
+            UserNoticeExplicitText = _userNoticeExplicitText?.Trim(),
+            UserNoticeTextEncoding = _userNoticeTextEncoding
+        });
+
+        ClearInput();
+    }
+
+    private string? GetSelectedPolicyOid()
+    {
+        if (_selectedPolicy is not null)
+        {
+            return _selectedPolicy.Oid;
+        }
+
+        if (ObjectIdentifierUtils.IsValidOid(_policySearchText))
+        {
+            return ObjectIdentifierUtils.Normalize(_policySearchText!);
+        }
+
+        return null;
+    }
+
+    private void ClearInput()
+    {
+        _selectedPolicy = null;
+        _policySearchText = null;
+        _includeCpsUri = false;
+        _includeUserNotice = false;
+        _cpsUri = null;
+        _userNoticeOrganization = null;
+        _userNoticeNumbers = null;
+        _userNoticeExplicitText = null;
+        _userNoticeTextEncoding = CertificatePolicyDisplayTextEncoding.Utf8String;
+        _error = null;
+    }
+
+    private void RemovePolicy(CertificatePolicyEntry policy)
+    {
+        Model.Policies.Remove(policy);
+    }
+
+    private static string GetUserNoticeSummary(CertificatePolicyEntry policy)
+    {
+        if (!policy.IncludeUserNotice)
+        {
+            return "-";
+        }
+
+        List<string> parts = [];
+
+        if (!string.IsNullOrWhiteSpace(policy.UserNoticeOrganization))
+        {
+            parts.Add($"Org: {policy.UserNoticeOrganization}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(policy.UserNoticeNumbers))
+        {
+            parts.Add($"Numbers: {policy.UserNoticeNumbers}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(policy.UserNoticeExplicitText))
+        {
+            parts.Add("Explicit text");
+        }
+
+        return parts.Count == 0
+            ? "(empty)"
+            : string.Join(", ", parts);
+    }
+}

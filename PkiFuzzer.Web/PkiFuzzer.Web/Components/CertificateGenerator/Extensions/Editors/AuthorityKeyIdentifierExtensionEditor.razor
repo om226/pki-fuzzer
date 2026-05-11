@@ -1,0 +1,80 @@
+﻿@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudStack Spacing="2">
+    <MudRadioGroup T="AuthorityKeyIdentifierSource"
+                   Value="Model.Source"
+                   ValueChanged="OnSourceChanged">
+        <MudRadio Value="AuthorityKeyIdentifierSource.DerivedFromIssuerPublicKey"
+                  Color="Color.Primary">
+            Derive from issuer public key
+        </MudRadio>
+
+        <MudRadio Value="AuthorityKeyIdentifierSource.IssuerNameAndSerial"
+                  Color="Color.Primary">
+            Use issuer name and issuer serial number
+        </MudRadio>
+
+        <MudRadio Value="AuthorityKeyIdentifierSource.CustomKeyIdentifierHex"
+                  Color="Color.Primary">
+            Custom key identifier HEX
+        </MudRadio>
+    </MudRadioGroup>
+
+    @if (Model.Source == AuthorityKeyIdentifierSource.CustomKeyIdentifierHex)
+    {
+        <MudTextField T="string"
+                      Label="Authority key identifier HEX"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Lines="3"
+                      Immediate="true"
+                      Value="Model.CustomKeyIdentifierHex"
+                      ValueChanged="OnCustomHexChanged"
+                      Placeholder="Example: 01 23 45 67 89 AB CD EF" />
+
+        <MudCheckBox T="bool"
+                     Label="Allow empty key identifier for negative testing"
+                     Dense="true"
+                     Value="Model.AllowEmptyKeyIdentifier"
+                     ValueChanged="OnAllowEmptyKeyIdentifierChanged" />
+
+        <MudText Typo="Typo.caption" Color="Color.Secondary">
+            Spaces, colons, dashes and commas are accepted as HEX separators.
+        </MudText>
+    }
+
+    @if (Model.Source == AuthorityKeyIdentifierSource.IssuerNameAndSerial)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Dense="true"
+                  Variant="Variant.Outlined">
+            This mode requires issuer name and issuer certificate serial number in the extension build context.
+        </MudAlert>
+    }
+</MudStack>
+
+@code {
+    [Parameter]
+    public AuthorityKeyIdentifierExtensionOptions Model { get; set; } = default!;
+
+    private void OnSourceChanged(AuthorityKeyIdentifierSource source)
+    {
+        Model.Source = source;
+
+        if (source != AuthorityKeyIdentifierSource.CustomKeyIdentifierHex)
+        {
+            Model.CustomKeyIdentifierHex = null;
+            Model.AllowEmptyKeyIdentifier = false;
+        }
+    }
+
+    private void OnCustomHexChanged(string? value)
+    {
+        Model.CustomKeyIdentifierHex = value;
+    }
+
+    private void OnAllowEmptyKeyIdentifierChanged(bool value)
+    {
+        Model.AllowEmptyKeyIdentifier = value;
+    }
+}

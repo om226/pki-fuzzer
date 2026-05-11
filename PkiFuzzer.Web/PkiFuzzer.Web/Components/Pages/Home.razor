@@ -1,0 +1,217 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@using Org.BouncyCastle.Asn1.X509
+@using PkiFuzzer.Core.Models
+@using PkiFuzzer.Core.Models.Certificates
+@using PkiFuzzer.Core.Models.KeyTypes
+@using PkiFuzzer.Web.Components.CertificateGenerator
+@using PkiFuzzer.Web.Components.CertificateGenerator.Extensions
+@using PkiFuzzer.Web.Components.Pages.HomeComponents
+
+<MudOverlay Visible="_isBusy"
+            Class="d-flex flex-column align-center justify-center"
+            Style="position: fixed; inset: 0; z-index: 3000; background-color: rgba(0, 0, 0, 0.35);">
+    <MudStack AlignItems="AlignItems.Center" Spacing="4">
+        <MudProgressCircular Indeterminate="true"
+                             Color="Color.Primary"
+                             Style="width:72px; height:72px;" />
+        <MudText Typo="Typo.h5" Style="color: black;">
+            Generating artifacts...
+        </MudText>
+    </MudStack>
+</MudOverlay>
+
+<MudPaper Elevation="2" Class="ps-4 pt-3 m-4">
+    <MudStack Row="true"
+              AlignItems="AlignItems.Center"
+              Justify="Justify.SpaceBetween"
+              Class="pe-4">
+        <MudStack Spacing="0">
+            <MudText Typo="Typo.h3" GutterBottom="true">Certificate Generator</MudText>
+            <MudText Typo="Typo.h5">Construct Certificate / CSR</MudText>
+        </MudStack>
+
+        <MudTooltip Text="Help manual">
+            <MudIconButton Icon="@Icons.Material.Filled.HelpOutline"
+                           Color="Color.Primary"
+                           Variant="Variant.Outlined"
+                           Size="Size.Large"
+                           OnClick="ShowHelpManualAsync" />
+        </MudTooltip>
+    </MudStack>
+
+    <MudTabs Elevation="2"
+             ApplyEffectsToContainer="true"
+             TabPanelsClass="pa-6">
+        <MudTabPanel Text="Custom Generator">
+            <CustomGeneratorTab />
+        </MudTabPanel>
+
+        <MudTabPanel Text="Standard Profiles">
+            <StandardProfilesTab Model="_model" ProfileApplied="HandleProfileApplied" />
+        </MudTabPanel>
+    </MudTabs>
+
+    <KeyProperties Model="_model" SelectedKeyTypeChanged="HandleKeyTypeChanged" />
+
+    <MalformedKeyEncodingPanel Model="_model" />
+
+    <SubjectPanel Model="_model" />
+
+    <SerialNumberPanel Model="_model.SerialNumberOptions" />
+
+    <ExtensionsPanel Model="_model.Extensions" />
+
+    <CertificateValidityOptions Model="_model" />
+
+    <MudCard Outlined="true" Class="mt-4">
+        <MudCardHeader Class="pa-1">
+            <CardHeaderContent>
+                <MudText Typo="Typo.body1">Generation options</MudText>
+            </CardHeaderContent>
+        </MudCardHeader>
+
+        <MudRadioGroup T="CertificateOutputMode"
+                       Value="_model.OutputMode"
+                       ValueChanged="OnOutputModeChanged">
+            <MudRadio Value="CertificateOutputMode.CsrOnly"
+                      Color="Color.Primary"
+                      Disabled="@IsOutputModeDisabled(CertificateOutputMode.CsrOnly)">
+                CSR only
+            </MudRadio>
+
+            <MudRadio Value="CertificateOutputMode.SelfSignedCertificate"
+                      Color="Color.Primary"
+                      Disabled="@IsOutputModeDisabled(CertificateOutputMode.SelfSignedCertificate)">
+                Self-signed certificate
+            </MudRadio>
+
+            <MudRadio Value="CertificateOutputMode.CaSignedCertificate"
+                      Color="Color.Primary"
+                      Disabled="@IsOutputModeDisabled(CertificateOutputMode.CaSignedCertificate)">
+                CA-signed certificate
+            </MudRadio>
+        </MudRadioGroup>
+    </MudCard>
+
+    @if (_model.OutputMode == CertificateOutputMode.CaSignedCertificate)
+    {
+        <MudCard Outlined="true" Class="mt-4">
+            <MudCardHeader Class="pa-1">
+                <CardHeaderContent>
+                    <MudText Typo="Typo.body1">Issuer options</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+
+            <MudCardContent Class="m-1 pa-1">
+                <MudRadioGroup T="CertificateIssuerSourceMode"
+                               @bind-Value="_model.CaSigning.IssuerSourceMode">
+                    <MudRadio Value="CertificateIssuerSourceMode.DummyIssuer"
+                              Color="Color.Primary">
+                        Dummy issuer
+                    </MudRadio>
+
+                    <MudRadio Value="CertificateIssuerSourceMode.UploadedCaPkcs12"
+                              Color="Color.Primary">
+                        Upload CA PKCS#12
+                    </MudRadio>
+                </MudRadioGroup>
+
+                @if (_model.CaSigning.IssuerSourceMode == CertificateIssuerSourceMode.UploadedCaPkcs12)
+                {
+                    <MudDivider DividerType="DividerType.FullWidth"
+                                Class="my-4"
+                                Style="border-color: var(--mud-palette-primary);" />
+
+                    <div class="issuer-upload-row mt-4">
+                        <InputFile id="caP12FileInput"
+                                   OnChange="HandleCaPkcs12Selected"
+                                   accept=".p12,.pfx,application/x-pkcs12"
+                                   style="display:none" />
+
+                        <div class="issuer-upload-button">
+                            <MudButton HtmlTag="label"
+                                       for="caP12FileInput"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.UploadFile"
+                                       FullWidth="true">
+                                Choose PKCS#12 file
+                            </MudButton>
+                        </div>
+
+                        <div class="issuer-upload-file-name file-name-box border-solid border-2 pa-4">
+                            <MudText Typo="Typo.body2" Class="file-name-text">
+                                @(string.IsNullOrWhiteSpace(_model.CaSigning.UploadedCaPkcs12FileName)
+                                    ? "No file selected"
+                                    : _model.CaSigning.UploadedCaPkcs12FileName)
+                            </MudText>
+                        </div>
+
+                        <div class="issuer-upload-password">
+                            <MudTextField T="string"
+                                          Label="PKCS#12 password"
+                                          Variant="Variant.Outlined"
+                                          InputType="InputType.Password"
+                                          Margin="Margin.Dense"
+                                          FullWidth="true"
+                                          Value="_model.CaSigning.UploadedCaPkcs12Password"
+                                          ValueChanged="HandleCaPkcs12PasswordChanged" />
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(_uploadedCaInspectionError))
+                {
+                    <MudAlert Severity="Severity.Error" Class="mt-4">
+                        Error inspecting uploaded PKCS#12: @_uploadedCaInspectionError
+                    </MudAlert>
+                }
+            </MudCardContent>
+        </MudCard>
+    }
+
+    @if (_model.CaSigning.IssuerKeyType is not null
+        && _model.CaSigning.IssuerSourceMode == CertificateIssuerSourceMode.UploadedCaPkcs12)
+    {
+        <MudPaper Class="pa-4 mt-4" Outlined="true">
+            <MudText Typo="Typo.subtitle2">Uploaded issuer certificate</MudText>
+            <MudText Typo="Typo.body2">Key type: @_model.CaSigning.IssuerKeyType?.Code</MudText>
+            <MudText Typo="Typo.body2">Subject: @_uploadedCaIssuerSubject</MudText>
+
+            @if (_availableCertificateSignatureAlgorithms.Count > 0)
+            {
+                <MudSelect T="SignatureAlgorithmOption"
+                           Label="Certificate signature algorithm"
+                           Variant="Variant.Outlined"
+                           Value="_model.CertificateSignatureAlgorithm"
+                           ValueChanged="@(value => _model.CertificateSignatureAlgorithm = value)"
+                           Class="mt-4">
+                    @foreach (SignatureAlgorithmOption algorithm in _availableCertificateSignatureAlgorithms)
+                    {
+                        <MudSelectItem Value="@algorithm">@algorithm.DisplayName</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+        </MudPaper>
+    }
+
+    <MudDivider DividerType="DividerType.FullWidth"
+                Class="my-4"
+                Style="border-color: var(--mud-palette-primary);" />
+
+    <MudContainer Class="m-6 pb-6">
+        <MudGrid Justify="Justify.Center">
+            <MudItem>
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Size="Size.Large"
+                           StartIcon="@Icons.Material.Filled.Description"
+                           Disabled="_isBusy"
+                           OnClick="HandleGenerate">
+                    @GenerateButtonText
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </MudContainer>
+</MudPaper>

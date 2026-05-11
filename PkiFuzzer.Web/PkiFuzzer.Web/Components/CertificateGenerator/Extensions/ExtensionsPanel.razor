@@ -1,0 +1,116 @@
+﻿@using PkiFuzzer.Core.Constants.Certificates
+@using PkiFuzzer.Core.Models.Certificates.Extensions
+
+<MudExpansionPanels Class="mt-4" MultiExpansion="true">
+    <MudExpansionPanel Expanded="true">
+        <TitleContent>
+            <MudGrid>
+                <MudItem xs="8">
+                    <MudText Typo="Typo.body1">
+                        Extensions
+                    </MudText>
+
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        @ExtensionsSummary
+                    </MudText>
+                </MudItem>
+            </MudGrid>
+        </TitleContent>
+
+        <ChildContent>
+            <MudCardContent Class="pa-3">
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" md="10">
+                        <MudAutocomplete T="X509ExtensionCatalogItem"
+                                         Label="Add extension"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         SearchFunc="SearchExtensionsAsync"
+                                         ToStringFunc="FormatExtension"
+                                         Value="_selectedExtension"
+                                         ValueChanged="OnSelectedExtensionChanged"
+                                         Clearable="true"
+                                         MaxItems="@null"
+                                         Placeholder="Search Basic Constraints, SAN, Key Usage..." />
+                    </MudItem>
+
+                    <MudItem xs="12" md="2" Class="d-flex align-center">
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   FullWidth="true"
+                                   Style="height:40px;"
+                                   Disabled="@AddExtensionDisabled"
+                                   OnClick="AddSelectedExtension">
+                            Add extension
+                        </MudButton>
+                    </MudItem>
+                </MudGrid>
+
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error" Class="d-block mt-1">
+                        @_error
+                    </MudText>
+                }
+
+                @if (Model.Extensions.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Info"
+                              Dense="true"
+                              Variant="Variant.Outlined"
+                              Class="mt-3">
+                        No extensions added.
+                    </MudAlert>
+                }
+                else
+                {
+                    <MudExpansionPanels Class="mt-3" MultiExpansion="true">
+                        @foreach (CertificateExtensionOptionsBase extension in Model.Extensions)
+                        {
+                            <MudExpansionPanel @key="extension">
+                                <TitleContent>
+                                    <MudGrid>
+                                        <MudItem xs="12" md="6">
+                                            <MudText Typo="Typo.body2">
+                                                @extension.DisplayName
+                                            </MudText>
+
+                                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                                @extension.Oid
+                                            </MudText>
+                                        </MudItem>
+
+                                        <MudItem xs="8" md="4">
+                                            <MudCheckBox T="bool"
+                                                         Label="Critical"
+                                                         Dense="true"
+                                                         Value="extension.Critical"
+                                                         ValueChanged="value => extension.Critical = value" />
+                                        </MudItem>
+
+                                        <MudItem xs="4" md="2" Class="d-flex justify-end">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                           Color="Color.Error"
+                                                           Size="Size.Small"
+                                                           OnClick="@(() => RemoveExtension(extension))" />
+                                        </MudItem>
+                                    </MudGrid>
+                                </TitleContent>
+
+                                <ChildContent>
+                                    <MudPaper Outlined="true" Class="pa-3 mt-2">
+                                        <ExtensionEditorHost Extension="extension" />
+                                    </MudPaper>
+                                </ChildContent>
+                            </MudExpansionPanel>
+                        }
+                    </MudExpansionPanels>
+                }
+            </MudCardContent>
+        </ChildContent>
+    </MudExpansionPanel>
+</MudExpansionPanels>
+
+@code {
+    
+}

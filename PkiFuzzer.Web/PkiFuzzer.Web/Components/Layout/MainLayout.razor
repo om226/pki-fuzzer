@@ -1,0 +1,79 @@
+﻿@inherits LayoutComponentBase
+@using System.Reflection
+
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0"
+               Color="Color.Transparent"
+               Class="app-header">
+        <div class="app-header-left">
+            <img src="images/logo.png"
+                 alt="PkiFuzzer"
+                 class="app-header-logo" />
+
+            <MudText Typo="Typo.h6" Class="app-header-title">
+                <span class="app-header-product">PkiFuzzer</span>
+            </MudText>
+        </div>
+
+        <MudSpacer />
+
+        <span class="app-version-badge">
+            @DisplayVersion
+        </span>
+    </MudAppBar>
+
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private static string ApplicationVersion =>
+        typeof(Program)
+            .Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion
+        ?? typeof(Program)
+            .Assembly
+            .GetName()
+            .Version?
+            .ToString()
+        ?? "development";
+
+    private static string DisplayVersion => FormatVersion(ApplicationVersion);
+
+    private static string FormatVersion(string version)
+    {
+        const int shortCommitLength = 7;
+
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            return "development";
+        }
+
+        string trimmedVersion = version.Trim();
+
+        int metadataIndex = trimmedVersion.IndexOf('+');
+        if (metadataIndex < 0)
+        {
+            return $"v{trimmedVersion}";
+        }
+
+        string semanticVersion = trimmedVersion[..metadataIndex];
+        string metadata = trimmedVersion[(metadataIndex + 1)..];
+
+        if (metadata.Length > shortCommitLength)
+        {
+            metadata = metadata[..shortCommitLength];
+        }
+
+        return $"v{semanticVersion}+{metadata}";
+    }
+}

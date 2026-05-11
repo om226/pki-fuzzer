@@ -1,0 +1,307 @@
+﻿@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.HelpOutline"
+                     Color="Color.Primary"
+                     Size="Size.Large" />
+            <MudText Typo="Typo.h6">PkiFuzzer help manual</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <MudStack Spacing="3">
+
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">
+                PkiFuzzer generates test PKI artifacts: keys, CSRs and certificates. It is intended for positive and negative testing, including malformed certificate structures and malformed public key encodings.
+            </MudAlert>
+
+            <MudExpansionPanels MultiExpansion="true">
+
+                <MudExpansionPanel Text="Basic usage">
+                    <MudList T="string" Dense="true">
+                        <MudListItem>Choose a key type and key parameters.</MudListItem>
+                        <MudListItem>Configure the subject fields and subject encoding.</MudListItem>
+                        <MudListItem>Add X.509 extensions as needed.</MudListItem>
+                        <MudListItem>Select the output mode: CSR only, self-signed certificate or CA-signed certificate.</MudListItem>
+                        <MudListItem>Click Generate to download the generated artifact archive.</MudListItem>
+                    </MudList>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Malformed key testing">
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        Enable malformed key encoding when you want to generate artifacts with intentionally invalid SubjectPublicKeyInfo structures.
+                    </MudText>
+
+                    <MudList T="string" Dense="true">
+                        <MudListItem><b>public-key.pem</b> mutates the exported public key.</MudListItem>
+                        <MudListItem><b>request.csr.pem SubjectPublicKeyInfo</b> mutates the SPKI inside the CSR.</MudListItem>
+                        <MudListItem><b>certificate.pem / certificate.crt SubjectPublicKeyInfo</b> mutates the SPKI inside the certificate.</MudListItem>
+                    </MudList>
+
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mt-2">
+                        CSR and certificate mutations are applied after signing. Signature validation is expected to fail for those artifacts.
+                    </MudAlert>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Profile JSON structure">
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        A profile JSON describes a reusable certificate generation baseline.
+                    </MudText>
+
+                    <MudSimpleTable Dense="true" Hover="true">
+                        <thead>
+                            <tr>
+                                <th>Property</th>
+                                <th>Meaning</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>schemaVersion</code></td>
+                                <td>Currently expected to be <code>1</code>.</td>
+                            </tr>
+                            <tr>
+                                <td><code>profileCode</code></td>
+                                <td>Unique profile identifier. Also used when saving the profile as JSON.</td>
+                            </tr>
+                            <tr>
+                                <td><code>displayName</code></td>
+                                <td>Human-readable profile name.</td>
+                            </tr>
+                            <tr>
+                                <td><code>category</code></td>
+                                <td>Free-text grouping, for example <code>RFC5280</code>, <code>CABF</code>, <code>Experimental</code>.</td>
+                            </tr>
+                            <tr>
+                                <td><code>complianceLevel</code></td>
+                                <td>Profile maturity/compliance marker.</td>
+                            </tr>
+                            <tr>
+                                <td><code>output</code></td>
+                                <td>Controls CSR/certificate generation and default output mode.</td>
+                            </tr>
+                            <tr>
+                                <td><code>key</code></td>
+                                <td>Allowed key types, default key type and key parameters.</td>
+                            </tr>
+                            <tr>
+                                <td><code>validity</code></td>
+                                <td>Default and maximum validity in days.</td>
+                            </tr>
+                            <tr>
+                                <td><code>subject</code></td>
+                                <td>Subject mode, default fields, required fields and optional fields.</td>
+                            </tr>
+                            <tr>
+                                <td><code>extensions</code></td>
+                                <td>List of X.509 extensions and their options.</td>
+                            </tr>
+                            <tr>
+                                <td><code>ui</code></td>
+                                <td>UI hints such as whether overrides and malformed options are allowed.</td>
+                            </tr>
+                        </tbody>
+                    </MudSimpleTable>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Profile JSON enum values">
+                    <MudText Typo="Typo.subtitle2">complianceLevel</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>draft</code>, <code>structurallyComplete</code>, <code>rfcAligned</code>, <code>cabForumAligned</code>, <code>complianceReviewed</code>, <code>experimental</code>
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">output.defaultOutputMode</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>CsrOnly</code>, <code>SelfSignedCertificate</code>, <code>CaSignedCertificate</code>
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">subject.mode</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>Normal</code>, <code>EmptySubject</code>
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">subject.defaults[].encoding</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>Default</code>, <code>Utf8String</code>, <code>PrintableString</code>, <code>Ia5String</code>, <code>BmpString</code>, <code>TeletexString</code>, <code>UniversalString</code>
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">subject.defaults[].multipleValueMode</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>MultipleFieldInstances</code>, <code>MultiValuedField</code>
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">key.allowedKeyTypes / key.defaultKeyType</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>RSA</code>, <code>EC</code>, <code>ML-DSA</code>, <code>SLH-DSA</code>, <code>ML-KEM</code>
+                    </MudText>
+
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Programmatic API usage">
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        PkiFuzzer also exposes an HTTP API that can be used from Postman, curl, scripts or CI/CD pipelines.
+                        The API generates the same artifacts as the web interface, but receives the generation request as JSON.
+                    </MudText>
+
+                    <MudSimpleTable Dense="true" Hover="true" Class="mb-3">
+                        <thead>
+                            <tr>
+                                <th>Endpoint</th>
+                                <th>Purpose</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>GET /api/v1/help</code></td>
+                                <td>Returns a short API help payload.</td>
+                            </tr>
+                            <tr>
+                                <td><code>GET /api/v1/health</code></td>
+                                <td>Checks whether the API is reachable.</td>
+                            </tr>
+                            <tr>
+                                <td><code>GET /api/v1/profiles</code></td>
+                                <td>Lists the available certificate profiles.</td>
+                            </tr>
+                            <tr>
+                                <td><code>GET /api/v1/profiles/{profileCode}</code></td>
+                                <td>Returns a single certificate profile definition.</td>
+                            </tr>
+                            <tr>
+                                <td><code>GET /api/v1/metadata/enums</code></td>
+                                <td>Returns enum values accepted by the JSON API contract.</td>
+                            </tr>
+                            <tr>
+                                <td><code>GET /api/v1/capabilities</code></td>
+                                <td>Returns supported key types, key parameters and signature algorithms.</td>
+                            </tr>
+                            <tr>
+                                <td><code>POST /api/v1/artifacts/generate-from-profile</code></td>
+                                <td>Generates one selected artifact or the full archive from an existing profile.</td>
+                            </tr>
+                            <tr>
+                                <td><code>POST /api/v1/artifacts/generate-from-profile-definition</code></td>
+                                <td>Generates one selected artifact or the full archive from a profile JSON sent in the request body.</td>
+                            </tr>
+                        </tbody>
+                    </MudSimpleTable>
+
+                    <MudText Typo="Typo.subtitle2">Base path</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        Locally, the API is usually available under <code>/api/v1</code>.
+                        If the application is deployed with a path base such as <code>/pki-fuzzer</code>,
+                        the API is available under <code>/pki-fuzzer/api/v1</code>.
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">Returned artifact</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        The request field <code>artifact</code> controls what the API returns.
+                        Supported values are:
+                        <code>Archive</code>, <code>Pkcs10Pem</code>, <code>CertificatePem</code>,
+                        <code>CertificateCrt</code>, <code>PublicKeyPem</code>,
+                        <code>PrivateKeyEncryptedPem</code>, <code>Pkcs12</code>.
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">Example request</MudText>
+
+                    <MudPaper Class="pa-3 mb-3 code-block" Elevation="0" Outlined="true">
+                        <pre class="mb-0"><code>{
+  "profileCode": "rfc5280-root-ca",
+  "artifact": "CertificatePem",
+  "overrides": {
+    "outputMode": "SelfSignedCertificate",
+    "key": {
+      "keyType": "RSA",
+      "rsaKeySize": 4096
+    },
+    "validity": {
+      "years": 20
+    }
+  }
+}</code></pre>
+                    </MudPaper>
+
+                    <MudText Typo="Typo.subtitle2">curl example</MudText>
+
+                    <MudPaper Class="pa-3 code-block" Elevation="0" Outlined="true">
+                        <pre class="mb-0"><code>curl --location "http://localhost:5097/api/v1/artifacts/generate-from-profile" \
+--header "Accept: application/x-pem-file" \
+--header "Content-Type: application/json" \
+--data-binary "@@request.json" \
+--output certificate.pem</code></pre>
+                    </MudPaper>
+
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mt-3">
+                        If API key authentication is enabled, include the <code>X-API-Key</code> header.
+                    </MudAlert>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Extension option enum values">
+                    <MudText Typo="Typo.subtitle2">subjectKeyIdentifier.options.source</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>DerivedFromSubjectPublicKey</code>, <code>CustomHex</code>
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">authorityKeyIdentifier.options.source</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>DerivedFromIssuerPublicKey</code>, <code>IssuerNameAndSerial</code>, <code>CustomKeyIdentifierHex</code>
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">general name kind</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>OtherName</code>, <code>Rfc822Name</code>, <code>DnsName</code>, <code>X400Address</code>, <code>DirectoryName</code>, <code>EdiPartyName</code>, <code>UniformResourceIdentifier</code>, <code>IPAddress</code>, <code>RegisteredID</code>
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">certificate policy display text encoding</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <code>Utf8String</code>, <code>Ia5String</code>, <code>VisibleString</code>, <code>BmpString</code>
+                    </MudText>
+
+                    <MudText Typo="Typo.subtitle2">extended key usage shortcuts</MudText>
+                    <MudText Typo="Typo.body2">
+                        <code>serverAuth</code>, <code>clientAuth</code>, <code>codeSigning</code>, <code>emailProtection</code>, <code>timeStamping</code>, <code>ocspSigning</code>, or a custom OID.
+                    </MudText>
+                </MudExpansionPanel>
+
+                <MudExpansionPanel Text="Malformed key enum values">
+                    <MudText Typo="Typo.subtitle2">MalformedSubjectPublicKeyInfoMode</MudText>
+                    <MudText Typo="Typo.body2">
+                        <code>WrongAlgorithmOid</code>,
+                        <code>MissingAlgorithmParameters</code>,
+                        <code>NullAlgorithmParameters</code>,
+                        <code>EmptySubjectPublicKeyBitString</code>,
+                        <code>TruncatedSubjectPublicKeyBitString</code>,
+                        <code>ExtraBytesInSubjectPublicKeyBitString</code>,
+                        <code>RsaSequenceWithMissingExponent</code>,
+                        <code>RsaSequenceWithEvenExponent</code>,
+                        <code>EcPointWithInvalidPrefix</code>,
+                        <code>EcPointTruncated</code>,
+                        <code>EcCurveOidMismatch</code>,
+                        <code>PqcParameterSetOidMismatch</code>
+                    </MudText>
+                </MudExpansionPanel>
+
+            </MudExpansionPanels>
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="Close">
+            Close
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private void Close()
+    {
+        MudDialog.Close();
+    }
+}
