@@ -19,6 +19,8 @@ namespace PkiFuzzer.Core.Models.Certificates
 
         public bool GenerateCsr { get; set; } = true;
 
+        public bool IncludeExtensionsInCsr { get; set; } = true;
+
         public bool GenerateCertificate { get; set; } = true;
 
         public CertificateOutputMode OutputMode { get; set; } = CertificateOutputMode.SelfSignedCertificate;

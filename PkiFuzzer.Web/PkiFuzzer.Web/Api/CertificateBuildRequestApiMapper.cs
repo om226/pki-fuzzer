@@ -31,6 +31,7 @@ public sealed class CertificateBuildRequestApiMapper(ISupportedKeyRegistry keyRe
         ApplySubject(request, overrides.Subject);
         ApplyValidity(request, overrides.Validity);
         ApplySignatureAlgorithms(request, overrides.Signature);
+        ApplyCsrOptions(request, overrides.Csr);
         ApplySerialNumber(request, overrides.SerialNumber);
         ApplyCaSigning(request, overrides.CaSigning);
         ApplyMalformedKeyEncoding(request, overrides.MalformedKeyEncoding);
@@ -330,6 +331,25 @@ public sealed class CertificateBuildRequestApiMapper(ISupportedKeyRegistry keyRe
         }
 
         return option;
+    }
+
+    private static void ApplyCsrOptions(CertificateBuildRequest request,
+                                        ApiCsrOptions? csr)
+    {
+        if (csr is null)
+        {
+            return;
+        }
+
+        if (csr.GenerateCsr.HasValue)
+        {
+            request.GenerateCsr = csr.GenerateCsr.Value;
+        }
+
+        if (csr.IncludeExtensionsInCsr.HasValue)
+        {
+            request.IncludeExtensionsInCsr = csr.IncludeExtensionsInCsr.Value;
+        }
     }
 
     private static void ApplySerialNumber(

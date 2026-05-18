@@ -1,6 +1,4 @@
-﻿using PkiFuzzer.Web.Api.Models;
-
-namespace PkiFuzzer.Web.Api
+﻿namespace PkiFuzzer.Web.Api.Models
 {
     public sealed class CertificateGenerationOverridesApiModel
     {
@@ -13,6 +11,8 @@ namespace PkiFuzzer.Web.Api
         public ApiValidityOptions? Validity { get; set; }
 
         public ApiSignatureOptions? Signature { get; set; }
+
+        public ApiCsrOptions? Csr { get; set; }
 
         public ApiSerialNumberOptions? SerialNumber { get; set; }
 

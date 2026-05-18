@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+PkiFuzzer.Web/PkiFuzzer.Web/wwwroot/images/logo.webp
+PkiFuzzer.Web/PkiFuzzer.Web/wwwroot/images/favicon.ico
+PkiFuzzer.Web/PkiFuzzer.Web/wwwroot/images/favicon.ico

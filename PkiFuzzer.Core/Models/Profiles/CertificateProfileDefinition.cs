@@ -33,6 +33,7 @@ namespace PkiFuzzer.Core.Models.Profiles
     public sealed class CertificateProfileOutputOptions
     {
         public bool GenerateCsr { get; set; } = true;
+        public bool IncludeExtensionsInCsr { get; set; } = true;
         public bool GenerateCertificate { get; set; } = true;
         public string DefaultOutputMode { get; set; } = "SelfSignedCertificate";
     }

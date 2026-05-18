@@ -50,6 +50,8 @@ namespace PkiFuzzer.Web.Components.Pages
 
         private bool IsMlKemSelected => _model.KeyGenSpec is MlKemKeyGenSpec;
 
+        private bool CanGenerateCsr => _model.KeyType?.SupportsCsrGeneration == true;
+
         private Task HandleProfileApplied()
         {
             ResetUploadedCaSelection();
@@ -290,7 +292,7 @@ namespace PkiFuzzer.Web.Components.Pages
 
             await DialogService.ShowAsync<HelpManualDialog>(
                 "PkiFuzzer help manual",
-                new DialogParameters(),
+                [],
                 options);
         }
     }

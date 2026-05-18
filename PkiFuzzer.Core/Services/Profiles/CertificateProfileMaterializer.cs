@@ -46,6 +46,7 @@ namespace PkiFuzzer.Core.Services.Profiles
             target.KeyType = keyType;
             target.KeyGenSpec = keySpec;
             target.GenerateCsr = profile.Output.GenerateCsr && keyType.SupportsSigning;
+            target.IncludeExtensionsInCsr = profile.Output.IncludeExtensionsInCsr;
             target.GenerateCertificate = profile.Output.GenerateCertificate;
             target.OutputMode = ResolveOutputMode(profile.Output.DefaultOutputMode, keyType);
             target.Validity = CreateValidity(profile.Validity);

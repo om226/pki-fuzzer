@@ -1,4 +1,5 @@
 ﻿using PkiFuzzer.Core.Models.Profiles;
+using PkiFuzzer.Web.Api.Models;
 
 namespace PkiFuzzer.Web.Api
 {

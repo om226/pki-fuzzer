@@ -92,6 +92,20 @@
                 CA-signed certificate
             </MudRadio>
         </MudRadioGroup>
+
+        <MudDivider DividerType="DividerType.FullWidth" Class="my-2" />
+
+        <MudCheckBox T="bool"
+                     Label="Include selected extensions in CSR extensionRequest"
+                     Dense="true"
+                     Color="Color.Primary"
+                     Disabled="@(!CanGenerateCsr)"
+                     Value="_model.IncludeExtensionsInCsr"
+                     ValueChanged="value => _model.IncludeExtensionsInCsr = value" />
+
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="ms-3 d-block">
+            When enabled, the selected X.509 extensions are encoded in the PKCS#10 request as the PKCS#9 extensionRequest attribute.
+        </MudText>
     </MudCard>
 
     @if (_model.OutputMode == CertificateOutputMode.CaSignedCertificate)

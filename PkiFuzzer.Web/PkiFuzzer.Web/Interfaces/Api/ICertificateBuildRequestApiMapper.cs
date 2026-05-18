@@ -1,5 +1,5 @@
 ﻿using PkiFuzzer.Core.Models.Certificates;
-using PkiFuzzer.Web.Api;
+using PkiFuzzer.Web.Api.Models;
 
 namespace PkiFuzzer.Web.Interfaces.Api
 {

@@ -64,6 +64,15 @@ namespace PkiFuzzer.Core.Generators.Certificates
             return this;
         }
 
+        public IX509CertificateGeneratorBuilder UseSerialNumber(BigInteger serialNumber)
+        {
+            ArgumentNullException.ThrowIfNull(serialNumber);
+
+            _serialNumber = serialNumber;
+
+            return this;
+        }
+
         public IX509CertificateGeneratorBuilder UseSubject(X509Name subject)
         {
             _subject = subject;
